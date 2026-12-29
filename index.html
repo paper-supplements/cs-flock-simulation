@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Finite-time subflocks | Cucker–Smale simulation</title>
+    <meta
+      name="description"
+      content="Watch the 96-particle simulation, inspect the MATLAB code and reproduce the experiment in Section 5.1 of The algebraic structure of Cucker–Smale flocks."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23006f66'/%3E%3Ccircle cx='11' cy='12' r='4' fill='white'/%3E%3Ccircle cx='21' cy='13' r='3' fill='white'/%3E%3Ccircle cx='16' cy='22' r='3' fill='white'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --ink: #102f46;
+        --muted: #486579;
+        --teal: #006c62;
+        --line: #cedce1;
+        --paper: #f5f8f9;
+        --serif: Georgia, 'Times New Roman', serif;
+        --mono: Consolas, 'Liberation Mono', monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          1rem/1.55 'Segoe UI',
+          Arial,
+          sans-serif;
+      }
+      a,
+      button {
+        color: var(--teal);
+        font: inherit;
+        text-decoration-thickness: 0.07em;
+        text-underline-offset: 0.22em;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        background: none;
+        text-align: left;
+        padding: 0;
+      }
+      a:hover,
+      button:hover {
+        color: #003f39;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      pre:focus-visible {
+        outline: 3px solid #d98737;
+        outline-offset: 3px;
+      }
+      .wrap {
+        width: min(92%, 1280px);
+        margin: auto;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      .top,
+      nav,
+      .row,
+      .btn,
+      .bar,
+      .inline {
+        display: flex;
+        align-items: center;
+      }
+      .top,
+      .row,
+      .bar {
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .top {
+        min-height: 4.25rem;
+      }
+      .inline {
+        gap: 0.72rem;
+        font-weight: 650;
+      }
+      .inline svg {
+        width: 2.02rem;
+        height: 2.02rem;
+      }
+      nav {
+        gap: 1.4rem;
+        flex-wrap: wrap;
+        font-size: 0.94rem;
+      }
+      nav a {
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .btn {
+        justify-content: center;
+        gap: 0.48rem;
+        background: #fff;
+        border: 1px solid #b3c8cf;
+        border-radius: 7px;
+        padding: 0.54rem 0.93rem;
+        text-decoration: none;
+        line-height: 1.4;
+        font-size: 0.93rem;
+        font-weight: 600;
+      }
+      .btn:hover {
+        background: #e8f5f2;
+        border-color: #629994;
+      }
+      .btn svg {
+        width: 1.1rem;
+        height: 1.1rem;
+        flex: none;
+      }
+      .strong,
+      .strong:hover {
+        color: #fff;
+        background: var(--teal);
+        border-color: var(--teal);
+      }
+      .strong:hover {
+        background: #00534b;
+      }
+      .intro {
+        margin: 2rem 0 1.45rem;
+      }
+      h1,
+      h2 {
+        font-family: var(--serif);
+        line-height: 1.16;
+        letter-spacing: -0.025em;
+        font-weight: normal;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(2rem, 3.35vw, 3rem);
+      }
+      h2 {
+        font-size: 2rem;
+      }
+      p {
+        margin: 0.58rem 0 0.2rem;
+        color: var(--muted);
+      }
+      #video,
+      #code {
+        scroll-margin-top: 1rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 25%);
+        gap: 1.7rem;
+        align-items: start;
+      }
+      video {
+        background: #fff;
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/9;
+        border-radius: 10px;
+        box-shadow:
+          0 0 0 1px var(--line),
+          0 6px 22px #1337480a;
+      }
+      .side {
+        display: grid;
+        gap: 0.75rem;
+        align-content: start;
+      }
+      .label {
+        font-size: 0.79rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: var(--teal);
+      }
+      .jump {
+        display: flex;
+        gap: 0.8rem;
+        align-items: center;
+        padding: 0.83rem 0.15rem;
+        width: 100%;
+        border-bottom: 1px solid var(--line);
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .jump:hover {
+        background: #e8f2f3;
+      }
+      .jump time {
+        font: 0.94rem var(--mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--teal);
+        flex: 0 0 3.1rem;
+      }
+      .jump small {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 400;
+        color: var(--muted);
+      }
+      .note {
+        font-size: 0.9375rem;
+        line-height: 1.46;
+        color: var(--muted);
+      }
+      .side p {
+        margin: 0;
+      }
+      .viewer-links {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.55rem;
+      }
+      .side .viewer-links .btn {
+        padding: 0.54rem 0.35rem;
+        justify-content: center;
+        text-align: center;
+      }
+      .side .downloads {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.55rem;
+      }
+      .side .downloads .btn {
+        justify-content: center;
+        padding: 0.48rem 0.3rem;
+      }
+      .downloads {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+      .side .btn {
+        justify-content: flex-start;
+      }
+      #code {
+        margin-top: 2.6rem;
+        border-top: 1px solid var(--line);
+        padding-top: 1.9rem;
+      }
+      .source {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        margin: 1.2rem auto 0.8rem;
+      }
+      #filelist {
+        display: flex;
+        gap: 0.2rem;
+        border-bottom: 1px solid var(--line);
+        padding: 0 0.55rem;
+        flex-wrap: wrap;
+      }
+      #filelist button {
+        color: var(--muted);
+        padding: 0.8rem 0.7rem;
+        font: 0.95rem var(--mono);
+        border-bottom: 3px solid transparent;
+      }
+      #filelist button[aria-pressed='true'] {
+        color: var(--teal);
+        font-weight: 700;
+        border-bottom-color: var(--teal);
+      }
+      #filelist button:focus-visible {
+        outline-offset: -4px;
+      }
+      .bar {
+        padding: 0.65rem 1.2rem;
+        font-size: 0.92rem;
+        background: #f0f5f6;
+        border-bottom: 1px solid var(--line);
+      }
+      .tools {
+        display: flex;
+        align-items: center;
+        gap: 1.15rem;
+        font-weight: 600;
+        flex: none;
+      }
+      .tools a {
+        text-decoration: none;
+      }
+      pre {
+        margin: 0;
+        max-height: min(64vh, 620px);
+        overflow: auto;
+        padding: 1.05rem 1rem 1.2rem 0;
+        font: 0.943rem/1.6 var(--mono);
+        tab-size: 4;
+        counter-reset: line;
+        outline-offset: -3px !important;
+      }
+      pre code {
+        display: block;
+        min-width: max-content;
+        font: inherit;
+        counter-increment: line;
+      }
+      pre code:before {
+        content: counter(line);
+        display: inline-block;
+        min-width: 3.1em;
+        color: #667e8d;
+        margin-right: 1.1em;
+        padding-right: 0.9em;
+        user-select: none;
+        text-align: right;
+        border-right: 1px solid #e1ebef;
+      }
+      .com {
+        color: #316f5b;
+      }
+      .kw {
+        color: #6048a0;
+        font-weight: 600;
+      }
+      .str {
+        color: #954118;
+      }
+      .run {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(260px, 42%);
+        gap: 2rem;
+        align-items: center;
+        padding: 1.3rem 0 2.2rem;
+      }
+      .run pre {
+        border-left: 3px solid var(--teal);
+        background: white;
+        padding: 1rem 1.4rem;
+      }
+
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 1.2rem;
+        }
+        .side {
+          gap: 0.75rem;
+        }
+        .side .btn {
+          justify-content: center;
+        }
+        .times {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 0.55rem;
+        }
+        .jump {
+          align-items: start;
+          display: grid;
+          gap: 0.2rem;
+        }
+        .times .label {
+          grid-column: 1/-1;
+        }
+        .top {
+          flex-wrap: wrap;
+          padding: 1rem 0;
+        }
+        nav {
+          gap: 1rem;
+        }
+        .row {
+          flex-wrap: wrap;
+        }
+      }
+      @media (max-width: 700px) {
+        .top,
+        .intro,
+        .row,
+        .bar {
+          gap: 0.75rem;
+        }
+        .intro {
+          margin: 1.3rem 0;
+        }
+        nav {
+          justify-content: space-between;
+          width: 100%;
+          font-size: 0.88rem;
+          gap: 0.35rem;
+        }
+        .btn {
+          font-size: 0.875rem;
+          padding: 0.51rem 0.67rem;
+        }
+        .run,
+        .times {
+          grid-template-columns: 1fr;
+          gap: 0.5rem;
+        }
+        .jump {
+          display: flex;
+          align-items: center;
+          padding: 0.55rem 0.1rem;
+          gap: 0.55rem;
+        }
+        .bar {
+          flex-wrap: wrap;
+          padding: 0.75rem;
+        }
+        .run {
+          gap: 1.1rem;
+        }
+        .label {
+          font-size: 0.8rem;
+        }
+        .tools {
+          gap: 0.9rem;
+        }
+        #code {
+          margin-top: 1.55rem;
+          padding-top: 1.25rem;
+        }
+        #filelist button {
+          padding: 0.65rem 0.48rem;
+          font-size: 0.885rem;
+        }
+        #filelist {
+          padding: 0 0.2rem;
+        }
+        pre {
+          font-size: 0.875rem;
+        }
+        .downloads {
+          gap: 0.4rem;
+        }
+        .wrap {
+          width: 93%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      style="position: absolute"
+      aria-hidden="true"
+    >
+      <symbol
+        id="dl"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.9"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="wrap top">
+        <div class="inline">
+          <svg aria-hidden="true" viewBox="0 0 36 36">
+            <circle
+              cx="18"
+              cy="18"
+              r="16"
+              fill="none"
+              stroke="#007369"
+              stroke-dasharray="4 2"
+              stroke-width="1.7"
+            />
+            <path
+              d="M6 16 Q7 8 15 10 L23 17 Q23 24 17 23Z"
+              stroke="#745ba7"
+              fill="#f2eff9"
+              stroke-width="1.5"
+            />
+            <g fill="#143751">
+              <circle cx="11" cy="15" r="2.6" />
+              <circle cx="18" cy="19" r="2.6" />
+              <circle cx="26" cy="12" r="2.2" />
+              <circle cx="21" cy="28" r="2.2" />
+            </g>
+          </svg>
+          Supplementary material
+        </div>
+        <nav aria-label="Resources">
+          <a href="#video">Video</a>
+          <a href="Flock96-Interactive.html" target="_blank" rel="noopener">HTML</a>
+          <a href="#code">Code</a>
+          <a class="btn strong" id="full" href="Flock96-Project.zip" download>
+            <svg aria-hidden="true"><use href="#dl" /></svg>
+            Project ZIP
+          </a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <h1>Finite-time subflocks in a Cucker–Smale flock</h1>
+        <p>
+          Section 5.1 of
+          <cite>The algebraic structure of Cucker–Smale flocks</cite>
+          · 96 particles in the plane
+        </p>
+      </div>
+      <div class="grid" id="video">
+        <div style="position: relative">
+          <video
+            id="film"
+            preload="metadata"
+            poster="Flock96-Poster.jpg"
+            controls
+            playsinline
+            aria-label="Silent simulation of 96 particles with velocity arrows, nested groups and relative motion plots"
+          >
+            <a href="Flock96-Simulation.mp4">Play the MP4 video</a>
+          </video>
+          <div
+            id="loading"
+            role="status"
+            style="
+              position: absolute;
+              left: 50%;
+              top: 50%;
+              transform: translate(-50%, -50%);
+              background: #102f46ed;
+              color: #fff;
+              border-radius: 7px;
+              padding: 8px 15px;
+              font-size: 0.94rem;
+              pointer-events: none;
+            "
+          >
+            Loading video…
+          </div>
+        </div>
+        <aside class="side" aria-label="Simulation features">
+          <div class="times">
+            <div class="label">Jump to a frame</div>
+            <button type="button" class="jump" data-seek="12.125">
+              <time datetime="PT12S">00:12</time>
+              <span>
+                First confirmed pair
+                <small>Particles 50 and 57</small>
+              </span>
+            </button>
+            <button type="button" class="jump" data-seek="21.875">
+              <time datetime="PT22S">00:22</time>
+              <span>
+                Eight particles together
+                <small>Two branches remain visible</small>
+              </span>
+            </button>
+            <button type="button" class="jump" data-seek="66">
+              <time datetime="PT66S">01:06</time>
+              <span>
+                Final configuration
+                <small>39 subflocks, 24 maximal</small>
+              </span>
+            </button>
+          </div>
+          <div class="label">Interactive simulation</div>
+          <p class="note">
+            Select a particle or adjust the thresholds. Save the HTML for offline use.
+          </p>
+          <div class="viewer-links">
+            <a
+              class="btn strong"
+              id="interactive"
+              href="Flock96-Interactive.html"
+              target="_blank"
+              rel="noopener"
+            >
+              Open HTML
+            </a>
+            <a
+              class="btn"
+              id="html-download"
+              href="Flock96-Interactive.html"
+              download="Flock96-Interactive.html"
+            >
+              <svg aria-hidden="true"><use href="#dl" /></svg>
+              Save HTML
+            </a>
+          </div>
+          <div class="downloads">
+            <a href="Flock96-Simulation.mp4" class="btn" download>
+              <svg aria-hidden="true"><use href="#dl" /></svg>
+              Video
+            </a>
+            <a href="Flock96-Figures.pdf" class="btn" target="_blank" rel="noopener">Figures PDF</a>
+          </div>
+        </aside>
+      </div>
+      <section id="code">
+        <div class="row">
+          <h2>Source code</h2>
+          <div class="downloads">
+            <a href="initial.csv" class="btn" download>Initial data</a>
+            <a href="Flock96-MATLAB.zip" class="btn strong" download>
+              <svg aria-hidden="true"><use href="#dl" /></svg>
+              MATLAB files
+            </a>
+          </div>
+        </div>
+
+        <div class="source">
+          <div id="filelist" role="group" aria-label="Source files"></div>
+          <div class="bar">
+            <span id="about" aria-live="polite"></span>
+            <div class="tools">
+              <button id="copy">Copy code</button>
+              <a id="save" download>Download file</a>
+            </div>
+          </div>
+          <pre id="listing" tabindex="0" aria-label="Source code"></pre>
+        </div>
+        <div class="run">
+          <div>
+            <h2>Reproduce the figures</h2>
+            <p>Run these commands in the extracted MATLAB folder. Tested with MATLAB R2025b.</p>
+            <p>
+              The
+              <a href="Flock96-Project.zip" download>full project</a>
+              includes the HTML, video and experiments from Sections 5.1–5.3.
+            </p>
+          </div>
+          <pre aria-label="Commands">
+run_flock
+detect_subflocks
+check_hierarchy
+plot_flock</pre
+          >
+        </div>
+      </section>
+    </main>
+
+    <script>
+      'use strict';
+      const files = {
+  "run_flock.m": {
+    "label": "Integrate the equations of motion",
+    "text": "function run_flock()\n%RUN_FLOCK Integrate the planar Cucker-Smale system and find spatial candidates.\n\nroot = fileparts(mfilename('fullpath'));\ninitial = readmatrix(fullfile(root, 'initial.csv'), 'NumHeaderLines', 1);\nassert(isequal(size(initial), [96, 4]) && all(isfinite(initial), 'all'), ...\n    'Expected 96 finite rows of x1,x2,v1,v2 in initial.csv.');\n\n% Both RK4 grids contain every sample time.\nt = [0:1/128:8, (8 + 1/32):1/32:24, (24 + 1/8):1/8:64, (64 + 1/4):1/4:192];\nkappa = 30;\nfprintf('Solving to t = %g at two resolutions.\\n', t(end));\nfine = integrate(initial, t, kappa, 256);\ncoarse = integrate(initial, t, kappa, 128);\ndelta = abs(fine - coarse);\nerrX = max(delta(:, 1:2, :), [], 'all');\nerrV = max(delta(:, 3:4, :), [], 'all');\nfprintf('Maximum component differences over %d sample times:\\n', numel(t));\nfprintf('  positions %.12g, velocities %.12g, overall %.12g\\n', ...\n    errX, errV, max(errX, errV));\n\nm = numel(t);\nstats = zeros(m, 8);\nfamilies = cell(1, m);\nchanged = false(1, m);\n\nfor j = 1:m\n    x = fine(:, 1:2, j);\n    v = fine(:, 3:4, j);\n    d = distances(x);\n    sets = spatialCandidates(d);\n    changed(j) = ~isequal(sets, spatialCandidates(distances(coarse(:, 1:2, j))));\n    family = cell(1, size(sets, 1));\n    sizes = sum(sets > 0, 2);\n    for q = 1:numel(family)\n        family{q} = sets(q, 1:sizes(q));\n    end\n    families{j} = family;\n    sorted = sort(d, 2);\n    h4 = mean(sorted(:, 2:5), 'all');\n    radius = sqrt(mean(sum((x - mean(x, 1)).^2, 2)));\n    stats(j, :) = [t(j), max(d, [], 'all'), max(distances(v), [], 'all'), ...\n        h4, radius, numel(family), nnz(sizes >= 4), max([1; sizes])];\nend\nfprintf('Spatial candidate mismatches  %d / %d\\n', nnz(changed), m);\nif any(changed)\n    fprintf('First differing times (up to 10):');\n    fprintf(' %.10g', t(find(changed, 10)));\n    fprintf('\\n');\nend\n\nout = fullfile(root, 'output');\nif ~isfolder(out)\n    mkdir(out);\nend\n\n% Each column holds time, 96 position pairs and 96 velocity pairs.\nframes = [t; reshape(permute(fine(:, 1:2, :), [2 1 3]), [], m); ...\n    reshape(permute(fine(:, 3:4, :), [2 1 3]), [], m)];\nwriteFile(fullfile(out, 'frames.bin'), frames, 'double');\nheader = sprintf(['t,Dx,Dv,H4,RMS,subflocks,' ...\n    'subflocks_at_least_4,largest_size\\n']);\nrecords = sprintf('%.15g,%.15g,%.15g,%.15g,%.15g,%d,%d,%d\\n', stats.');\nwriteFile(fullfile(out, 'observations.csv'), [header, records], 'uint8');\nwriteFile(fullfile(out, 'memberships.json'), jsonencode(families), 'uint8');\nfprintf('Results written to %s\\n', out);\nend\n\nfunction states = integrate(y, t, kappa, rate)\n% Classical RK4 with rate steps per unit time.\nh = 1/rate;\nsteps = diff(t)*rate;\nassert(all(steps == round(steps)), 'Sample times must lie on the RK4 grid.');\nstates = zeros(size(y, 1), size(y, 2), numel(t));\nstates(:, :, 1) = y;\nscale = kappa/size(y, 1);\n\nfor j = 2:numel(t)\n    for k = 1:steps(j - 1)\n        a = rhs(y, scale);\n        b = rhs(y + (h/2)*a, scale);\n        c = rhs(y + (h/2)*b, scale);\n        e = rhs(y + h*c, scale);\n        y = y + (h/6)*(a + 2*b + 2*c + e);\n    end\n    states(:, :, j) = y;\nend\nassert(all(isfinite(states), 'all'), 'Nonfinite RK4 state.');\nend\n\nfunction dy = rhs(y, scale)\n% Communication exponent beta = 3/2.\nv = y(:, 3:4);\ng = 1 + (y(:, 1) - y(:, 1).').^2 + (y(:, 2) - y(:, 2).').^2;\nweights = scale./(g.*sqrt(g));\ndy = [v, weights*v - sum(weights, 2).*v];\nend\n\nfunction d = distances(x)\nd = hypot(x(:, 1) - x(:, 1).', x(:, 2) - x(:, 2).');\nend\n\nfunction sets = spatialCandidates(d)\n% A minimum spanning tree preserves components at every distance threshold.\nn = size(d, 1);\ninside = false(1, n);\ninside(1) = true;\ncost = d(1, :);\ncost(1) = inf;\nparent = ones(1, n);\nedges = zeros(n - 1, 3);\n\nfor k = 1:n - 1\n    [weight, i] = min(cost);\n    edges(k, :) = [weight, i, parent(i)];\n    inside(i) = true;\n    cost(i) = inf;\n    nearer = ~inside & d(i, :) \u003c cost;\n    cost(nearer) = d(i, nearer);\n    parent(nearer) = i;\nend\n\nedges = sortrows(edges);\ntag = 1:n;\nsets = zeros(n - 2, n);\ncount = 0;\n\n% The last merger gives the full flock.\nfor k = 1:n - 2\n    a = tag(edges(k, 2));\n    b = tag(edges(k, 3));\n    tag(tag == b) = a;\n    B = (tag == a);\n    diameter = max(d(B, B), [], 'all');\n    separation = min(d(B, ~B), [], 'all');\n    if diameter \u003c separation\n        count = count + 1;\n        sets(count, 1:nnz(B)) = find(B);\n    end\nend\nsets = sortrows(sets(1:count, :));\nend\n\nfunction writeFile(filename, data, precision)\n[fid, msg] = fopen(filename, 'wb', 'ieee-le');\nassert(fid >= 0, 'Cannot open %s. %s', filename, msg);\nguard = onCleanup(@() fclose(fid));\ncount = fwrite(fid, data, precision);\nassert(count == numel(data), 'Incomplete write to %s.', filename);\nend\n"
+  },
+  "detect_subflocks.m": {
+    "label": "Test spatial separation and velocity alignment",
+    "text": "function detect_subflocks(T, epsilon)\n%DETECT_SUBFLOCKS Test separation and velocity alignment over a trailing window.\n\nif nargin \u003c 1\n    T = 0.5;\nend\nif nargin \u003c 2\n    epsilon = 0.05;\nend\nvalidateattributes(T, {'numeric'}, {'scalar', 'real', 'finite', 'positive'});\nvalidateattributes(epsilon, {'numeric'}, {'scalar', 'real', 'finite', 'nonnegative'});\nout = fullfile(fileparts(mfilename('fullpath')), 'output');\nfid = fopen(fullfile(out, 'frames.bin'), 'rb', 'ieee-le');\nassert(fid >= 0, 'Run run_flock first.');\ncloser = onCleanup(@() fclose(fid));\nF = fread(fid, [385 Inf], 'double');\nclear closer\nn = 96;\nt = F(1, :);\nm = numel(t);\nassert(isequal(size(F), [1 + 4*n, 2369]) && t(1) == 0 && all(diff(t) > 0), ...\n    'Unexpected saved trajectory.');\nfamilies = jsondecode(fileread(fullfile(out, 'memberships.json')));\nassert(iscell(families) && numel(families) == m, 'Unexpected spatial families.');\n\n% A reduced tree has at most n-2 proper nonsingleton vertices.\nD = zeros(n - 2, m);\nS = zeros(n - 2, m);\nV = zeros(n - 2, m);\nsince = zeros(n - 2, 1);\nprevious = false(0, n);\nprevSlot = zeros(0, 1);\nactive = cell(1, m);\nsummary = [t.', nan(m, 1), zeros(m, 3)];\nfirst = 1;\nfor j = 1:m\n    groups = families{j};\n    % MATLAB decodes equal-length lists as a numeric matrix.\n    if isnumeric(groups)\n        if isempty(groups)\n            groups = {};\n        elseif isvector(groups)\n            groups = {groups};\n        else\n            groups = num2cell(groups, 2);\n        end\n    end\n    count = numel(groups);\n    mask = false(count, n);\n    for k = 1:count\n        mask(k, groups{k}) = true;\n    end\n    sizes = sum(mask, 2);\n    assert(all(sizes >= 2 & sizes \u003c n), 'Invalid spatial candidate.');\n\n    % Retain the history only for unchanged sets of labels.\n    [kept, idx] = ismember(mask, previous, 'rows');\n    slot = zeros(count, 1);\n    slot(kept) = prevSlot(idx(kept));\n    if any(~kept)\n        free = true(n - 2, 1);\n        free(slot(kept)) = false;\n        slot(~kept) = find(free, nnz(~kept));\n        since(slot(~kept)) = j;\n    end\n    previous = mask;\n    prevSlot = slot;\n\n    dx = distances(F(2:1 + 2*n, j));\n    dv = distances(F(2 + 2*n:end, j));\n    for k = 1:count\n        b = mask(k, :);\n        D(slot(k), j) = max(dx(b, b), [], 'all');\n        S(slot(k), j) = min(dx(b, ~b), [], 'all');\n        V(slot(k), j) = max(dv(b, b), [], 'all');\n    end\n\n    active{j} = cell(1, 0);\n    if t(j) \u003c T\n        continue\n    end\n\n    % Start at the last sample at or before t - T.\n    while first \u003c j && t(first + 1) \u003c= t(j) - T\n        first = first + 1;\n    end\n    summary(j, 2) = t(first);\n    candidates = find(since(slot) \u003c= first);\n    if isempty(candidates)\n        continue\n    end\n    rows = slot(candidates);\n    window = first:j;\n\n    % The two spatial extrema can occur at different times.\n    separated = max(D(rows, window), [], 2) \u003c min(S(rows, window), [], 2);\n    aligned = max(V(rows, window), [], 2) \u003c= epsilon;\n    selected = candidates(separated & aligned);\n    if isempty(selected)\n        continue\n    end\n    active{j} = reshape(groups(selected), 1, []);\n\n    % Visit larger sets first to count only maximal subflocks.\n    [~, order] = sort(sizes(selected), 'descend');\n    covered = false(1, n);\n    maximal = 0;\n    for k = selected(order).'\n        if ~any(covered & mask(k, :))\n            maximal = maximal + 1;\n            covered = covered | mask(k, :);\n        end\n    end\n    summary(j, 3:5) = [numel(selected), maximal, max(sizes(selected))];\nend\n\nheader = sprintf('t,window_start,all_subflocks,maximal_subflocks,largest_size\\n');\ndata = sprintf('%.17g,%.17g,%d,%d,%d\\n', summary.');\nwriteText(fullfile(out, 'active.csv'), [header, data]);\nwriteText(fullfile(out, 'active.json'), jsonencode(active));\nfprintf('T = %g, epsilon = %g. Confirmed groups at %d of %d times.\\n', ...\n    T, epsilon, nnz(summary(:, 3)), m);\nfprintf('At t = %g: %d subflocks, %d maximal, largest size %d.\\n', ...\n    t(end), summary(end, 3:5));\nend\n\nfunction d = distances(q)\na = q(1:2:end);\nb = q(2:2:end);\nd = hypot(a - a.', b - b.');\nend\n\nfunction writeText(path, s)\nfid = fopen(path, 'wb');\nassert(fid >= 0, 'Cannot create %s.', path);\ncloser = onCleanup(@() fclose(fid));\nassert(fwrite(fid, s, 'uint8') == numel(s), 'Incomplete write to %s.', path);\nend\n"
+  },
+  "check_hierarchy.m": {
+    "label": "Check the hierarchy and projection ranks",
+    "text": "function check_hierarchy()\n%CHECK_HIERARCHY Verify selected windows and changes in the cut projections.\n\nfolder = fullfile(fileparts(mfilename('fullpath')), 'output');\nfid = fopen(fullfile(folder, 'frames.bin'), 'rb', 'ieee-le');\nassert(fid >= 0, 'Run run_flock first.');\nguard = onCleanup(@() fclose(fid));\nF = fread(fid, [385, inf], 'double');\nassert(isequal(size(F), [385, 2369]));\nA = [50, 57];\nB = [50, 57, 66, 79];\nC = [14, B];\nU = [21, 35, 49];\nG = sort([C, U]);\nindices = [0 64 157 192 238 239 256 270 323 324 359 360 465 466 648 649 2368];\nJ = cell(1, 2369);\n\nfor j = indices\n    X = reshape(F(2:193, j + 1), 2, 96).';\n    d = hypot(X(:, 1) - X(:, 1).', X(:, 2) - X(:, 2).');\n    [~, ord] = sort(d, 2);\n    groups = false(0, 96);\n\n    % Each spatial candidate is a prefix of a distance ordering.\n    for i = 1:96\n        for k = 2:95\n            v = ord(i, 1:k);\n            if i ~= min(v)\n                continue\n            end\n            m = false(1, 96);\n            m(v) = true;\n            if max(d(m, m), [], 'all') \u003c min(d(m, ~m), [], 'all')\n                groups(end + 1, :) = m; %#ok\u003cAGROW>\n            end\n        end\n    end\n\n    % Test the same labels over the full window.\n    if F(1, j + 1) \u003c .5\n        groups = false(0, 96);\n    else\n        idx = find(F(1, :) == F(1, j + 1) - .5, 1);\n        keep = false(size(groups, 1), 1);\n        for k = 1:size(groups, 1)\n            m = groups(k, :);\n            D = 0;\n            S = Inf;\n            peak = 0;\n            for r = idx:j + 1\n                y = reshape(F(2:193, r), 2, 96).';\n                v = reshape(F(194:end, r), 2, 96).';\n                d = hypot(y(:, 1) - y(:, 1).', y(:, 2) - y(:, 2).');\n                u = hypot(v(m, 1) - v(m, 1).', v(m, 2) - v(m, 2).');\n                D = max(D, max(d(m, m), [], 'all'));\n                S = min(S, min(d(m, ~m), [], 'all'));\n                peak = max(peak, max(u, [], 'all'));\n            end\n            keep(k) = D \u003c S && peak \u003c= .05;\n        end\n        groups = groups(keep, :);\n    end\n\n    [~, ix] = sort(sum(groups, 2), 'descend');\n    P = eye(96);\n    used = false(1, 96);\n    K = 0;\n    for i = ix.'\n        m = groups(i, :);\n        if any(used & m)\n            continue\n        end\n        K = K + 1;\n        P(m, m) = 1/nnz(m);\n        used = used | m;\n    end\n    J{j + 1} = P;\n    fprintf('t=%g, total=%d, maximal=%d, sizes at label 50: ', F(1, j + 1), size(groups, 1), K);\n    fprintf('%d ', sort(sum(groups(groups(:, 50), :), 2)));\n    fprintf('\\n');\n    if j == 2368\n        for set = {A, B, C, U, G, [35, 49]}\n            m = false(1, 96);\n            m(set{1}) = true;\n            assert(ismember(m, groups, 'rows'));\n        end\n        assert(K == 24 && size(groups, 1) == 39);\n    end\nend\n\n% First pair to meet the velocity threshold.\nfor j = 156:157\n    rows = j - 64 + 1:j + 1;\n    z = F(193 + 2*A(1) - 1:193 + 2*A(1), rows) - F(193 + 2*A(2) - 1:193 + 2*A(2), rows);\n    vmax = max(vecnorm(z));\n    assert((j == 156 && abs(vmax - .05061830) \u003c 1e-8) || ...\n        (j == 157 && abs(vmax - .04918704) \u003c 1e-8));\nend\n\n% Relative displacement over all pairs of sample times in G's first window.\nrows = 297:361;\nx = reshape(F(2:193, rows), 2, 96, []);\nv = reshape(F(194:end, rows), 2, 96, []);\nassert(F(1, rows(end)) - F(1, rows(1)) == .5);\nchange = norm(mean(v(:, G, end) - v(:, G, 1), 2));\ndrift = 0;\nfor i = G\n    for k = G(G > i)\n        z = squeeze(x(:, i, :) - x(:, k, :));\n        d = hypot(z(1, :) - z(1, :).', z(2, :) - z(2, :).');\n        drift = max(drift, max(d, [], 'all'));\n    end\nend\nassert(abs(drift - .007108744) \u003c 1e-9 && abs(change - .029419265) \u003c 1e-9);\nfprintf('Change in mean velocity %.10g, largest relative displacement %.10g.\\n', change, drift);\n\n% Changes in the cut projection.\nw = contrast(C, U);\nR = J{361} - J{360};\nassert(rank(R) == 1 && norm(R + w*w.', 'fro') \u003c 1e-12);\nu = contrast(80, 83);\nv = contrast([80, 83], 82);\nM = J{240} - J{239};\nassert(rank(M) == 2 && norm(M + u*u.'+v*v.', 'fro') \u003c 1e-12);\nassert(isequal(J{324}, J{325}) && isequal(J{466}, J{467}) && isequal(J{649}, J{650}));\nfprintf('Window ranks 1 and 2 verified. Frobenius residuals %.2e and %.2e.\\n', ...\n    norm(R + w*w.', 'fro'), norm(M + u*u.'+v*v.', 'fro'));\nend\n\nfunction w = contrast(A, B)\nw = zeros(96, 1);\nw(A) = 1/numel(A);\nw(B) = -1/numel(B);\nw = w*sqrt(numel(A)*numel(B)/(numel(A) + numel(B)));\nend\n"
+  },
+  "plot_flock.m": {
+    "label": "Generate Figures 1–3",
+    "text": "function plot_flock()\n%PLOT_FLOCK Export the three figures in Section 5.1 as a vector PDF.\n\nroot = fileparts(mfilename('fullpath'));\nout = fullfile(root, 'output');\nfid = fopen(fullfile(out, 'frames.bin'), 'rb', 'ieee-le');\nassert(fid >= 0, 'Run run_flock first.');\ncloser = onCleanup(@() fclose(fid));\nZ = fread(fid, [385 Inf], 'double');\nclear closer\nassert(isequal(size(Z), [385 2369]));\nT = Z(1, :).';\nX = permute(reshape(Z(2:193, :), 2, 96, []), [2, 1, 3]);\nV = permute(reshape(Z(194:end, :), 2, 96, []), [2, 1, 3]);\nX = X - mean(X, 1);\nfam = jsondecode(fileread(fullfile(out, 'active.json')));\n\nR = zeros(numel(T), 6);\nfor k = 1:numel(T)\n    z = fam{k};\n    if isnumeric(z)\n        if isempty(z)\n            z = {};\n        elseif isvector(z)\n            z = {z(:).'};\n        else\n            z = num2cell(z, 2);\n        end\n        fam{k} = z;\n    end\n    [~, counts] = partition(z);\n    R(k, :) = [T(k), diam(X(:, :, k)), diam(X(:, :, k) - X(:, :, 1)), ...\n        diam(V(:, :, k)), numel(z), counts];\nend\nref = readmatrix(fullfile(root, 'reference', 'trends.csv'), 'NumHeaderLines', 1);\nassert(max(abs(R(:, 1:4) - ref(:, 1:4)), [], 'all') \u003c 1e-10);\nstats = readmatrix(fullfile(out, 'active.csv'), 'NumHeaderLines', 1);\nassert(isequal(R(:, 5:6), stats(:, 3:4)));\nassert(T(find(R(:, 5) > 0, 1)) == 157/128 && ...\n    T(find(cellfun(@(s) has(s, [14, 21, 35, 49, 50, 57, 66, 79]), fam), 1)) == 360/128);\nfprintf('Finite-time counts verified. First confirmation at 157/128.\\n');\n\nfile = fullfile(out, 'Flock96-Figures.pdf');\np.ink = [17 52 77]/255;\np.muted = [69 92 106]/255;\np.blue = [22 94 154]/255;\np.teal = [0 117 101]/255;\np.plum = [102 64 157]/255;\np.rust = [178 72 24]/255;\np.grid = [214 225 229]/255;\n\n% Figure 1. Initial and final configurations at a common scale.\nf = canvas(488, 258);\nfor q = 1:2\n    k = 1 + (q - 1)*(numel(T) - 1);\n    a = panel(f, [24 + 246*(q - 1), 21, 212, 212], p);\n    axis(a, 'equal');\n    xlim(a, [-6 6]);\n    ylim(a, [-6 6]);\n    set(a, 'XTick', -6:3:6, 'YTick', -6:3:6);\n    grid(a, 'on');\n    xy = X(:, :, k);\n    v = V(:, :, k);\n    [center, r] = enclosure(xy);\n    phi = linspace(0, 2*pi, 300).';\n    plot(a, center(1) + (r + 0.38)*cos(phi), center(2) + (r + 0.38)*sin(phi), ...\n        '--', 'LineWidth', 1.12, 'Color', p.teal);\n    groups = fam{k};\n    [~, idx] = sort(cellfun(@numel, groups), 'descend');\n    hot = false(96, 1);\n    done = false(96, 1);\n    dist = distances(xy);\n    for j = idx(:).'\n        ids = groups{j}(:);\n        ishot = any(ids == 50);\n        c = p.plum;\n        if ishot\n            c = p.rust;\n            hot(ids) = true;\n        end\n        nested = any(done(ids));\n        done(ids) = true;\n        ext = setdiff(1:96, ids);\n        gap = min(dist(ids, ext), [], 'all');\n        pad = min(0.18, 0.41*gap);\n        outline(a, xy(ids, :), pad, c, 0.73, nested);\n    end\n    for i = 1:96\n        c = [62 104 130]/255;\n        if i == 50\n            c = [185 89 46]/255;\n        end\n        velocity(a, xy(i, :), v(i, :), c);\n    end\n    plot(a, xy(~hot, 1), xy(~hot, 2), '.', 'Color', p.ink, 'MarkerSize', 7.1);\n    plot(a, xy(hot, 1), xy(hot, 2), '.', 'Color', p.rust, 'MarkerSize', 8.5);\n    plot(a, xy(50, 1), xy(50, 2), 'o', 'MarkerSize', 5.4, 'Color', p.rust, 'LineWidth', 0.95);\n    head(a, sprintf('(%c)   {\\\\it t} = %g', 96 + q, T(k)), p);\nend\nemit(f, file, false);\n\n% Velocity diameter of G from its first confirmation.\nC = [14, 50, 57, 66, 79];\nU = [21, 35, 49];\nG = [C U];\nlocal = nan(size(T));\nfor k = find(T >= 360/128).'\n    assert(has(fam{k}, G));\n    local(k) = diam(V(G, :, k));\nend\nassert(all(isfinite(local(T >= 360/128))) && all(local(T >= 360/128) > 0));\nassert(~has(fam{257}, G));\nfprintf('Dv(G,2) %.11g, Dv(G,8) %.11g, Dv(I,2) %.11g\\n', ...\n    diam(V(G, :, 257)), local(T == 8), R(T == 2, 4));\nfprintf('At confirmation Dv(G,t) %.11g, Dv(I,t) %.11g\\n', local(361), R(361, 4));\n\nearly = [21 50 57 77];\nassert(isempty(fam{1}));\nv1 = V(21, :, 1);\nv2 = V(77, :, 1);\nfprintf('Initial candidate Dv %.11g, lab angle 21-77 %.9g degrees\\n', ...\n    diam(V(early, :, 1)), acosd(dot(v1, v2)/norm(v1)/norm(v2)));\nfor t = [1/16, 5/16, 1]\n    k = find(T == t);\n    d = distances(X(:, :, k));\n    idx = find(d(26, :) \u003c= .55);\n    assert(max(d(idx, idx), [], 'all') \u003c .53);\n    assert(min(d(idx, setdiff(1:96, idx)), [], 'all') > .60);\n    fprintf('Range 0.55, t=%g, component of 26: ', t);\n    fprintf('%d ', idx);\n    fprintf('\\n');\nend\n\n% Figure 2. Relative motion and subflock counts.\nf = canvas(488, 302);\na = panel(f, [24 178 202 100], p);\nplot(a, T, R(:, 2), '-', 'Color', p.blue, 'LineWidth', 1.65);\nplot(a, T, R(:, 3), '--', 'Color', p.rust, 'LineWidth', 1.65);\nset(a, 'XLim', [0 24], 'YLim', [0 11.5], 'XTick', 0:4:24, 'YTick', 0:2:10);\nhead(a, '(a)   Relative position', p);\ntag(a, 15, 8.4, '{\\it D}_x({\\it t})', p.blue);\ntag(a, 15, 3.15, '\\Delta_x({\\it t})', p.rust);\ngrid(a, 'on');\ntimeaxis(a);\n\na = panel(f, [273 178 201 100], p);\nset(a, 'YScale', 'log');\nplot(a, T, R(:, 4), '-', 'Color', p.teal, 'LineWidth', 1.6);\nplot(a, T, local, '--', 'Color', p.rust, 'LineWidth', 1.55);\nset(a, 'XLim', [0, 192], 'YLim', [1e-16 10], 'XTick', 0:48:192, 'YTick', 10.^(-16:4:0));\ntag(a, 12, 1.2e-10, '{\\it D}_v({\\it G}, {\\it t})', p.rust);\nhead(a, '(b)   Velocity diameters', p);\ntag(a, 100, 0.0003, '{\\it D}_v({\\it t})', p.teal);\ngrid(a, 'on');\ntimeaxis(a);\n\nfor i = 1:2\n    if i == 1\n        rect = [24 30 246 100];\n        span = [0 3];\n        ticks = 0:.5:3;\n    else\n        rect = [308 30 166 100];\n        span = [3 16];\n        ticks = [3 5 8 12 16];\n    end\n    a = panel(f, rect, p);\n    if i == 1\n        rectangle(a, 'Position', [0 0 .5 44], 'FaceColor', [.92 .94 .95], 'EdgeColor', 'none');\n    end\n    valid = T >= .5;\n    stairs(a, T(valid), R(valid, 5), 'Color', p.plum, 'LineWidth', 1.25);\n    stairs(a, T(valid), R(valid, 6), '--', 'Color', p.teal, 'LineWidth', 1.28);\n    if i == 1\n        set(a, 'XLim', span, 'XTick', ticks, 'YLim', [-1 44], 'YTick', 0:10:40);\n        head(a, '(c)   Finite-time subflocks', p);\n        tag(a, .74, 33, 'All', p.plum);\n        tag(a, 2.14, 11, 'Maximal', p.teal);\n    else\n        set(a, 'XLim', span, 'XTick', ticks, 'YLim', [21 44], 'YTick', 24:4:40);\n        head(a, '(d)   Finite-time subflocks', p);\n        tag(a, 8.0, 36, 'All', p.plum);\n        tag(a, 8.0, 28.8, 'Maximal', p.teal);\n    end\n    grid(a, 'on');\n    timeaxis(a);\nend\nemit(f, file, true);\n\n% Figure 3. Window gap and cut projections at consecutive samples.\norder = G;\nind = 359:360;\nk = ind(2) + 1;\nxy = X(:, :, k);\nf = canvas(488, 425);\na = panel(f, [23 224 202 171], p);\naxis(a, 'equal');\nxlim(a, [-3.48 -1.69]);\nylim(a, [-2.52 -1.005]);\nset(a, 'XTick', [-3 -2.5 -2], 'YTick', [-2.5 -2 -1.5]);\nhead(a, '(a)   Local configuration,  {\\it j} = 360', p);\nassert(isequal(find(xy(:, 1) > -3.48 & xy(:, 1) \u003c -1.69 & ...\n    xy(:, 2) > -2.52 & xy(:, 2) \u003c -1.005), sort([G 67]).'));\nassert(has(fam{k}, G) && has(fam{k}, C) && has(fam{k}, U));\noutline(a, xy(G, :), .086, p.rust, 1.12, false);\noutline(a, xy(C, :), .047, p.plum, 1.12, true);\noutline(a, xy(U, :), .047, p.plum, 1.12, true);\nplot(a, xy([14, 49], 1), xy([14, 49], 2), '-', 'Color', p.blue, 'LineWidth', 1.15);\nplot(a, xy([66, 67], 1), xy([66, 67], 2), '--', 'Color', p.teal, 'LineWidth', 1.2);\nplot(a, xy([G 67], 1), xy([G 67], 2), '.', 'MarkerSize', 10, 'Color', p.ink);\ntag(a, -3.44, -1.71, '{\\it D}_t({\\it G})', p.blue);\ntag(a, -2.30, -1.54, '{\\it S}_t({\\it G})', p.teal);\ntag(a, -2.48, -1.81, '{\\it C}', p.plum);\ntag(a, -2.70, -2.15, '{\\it U}', p.plum);\ntag(a, -3.37, -2.13, '{\\it G}', p.rust);\nfor lab = [14 49 66 67]\n    dxy = [.067, .016];\n    if lab == 14\n        dxy = [-.10, .145];\n    end\n    if lab == 49\n        dxy = [.114, -.026];\n    end\n    if lab == 66\n        dxy = [.129, .00];\n    end\n    text(a, xy(lab, 1) + dxy(1), xy(lab, 2) + dxy(2), num2str(lab), ...\n        'Color', p.ink, 'FontSize', 9.2, 'FontName', 'Times New Roman');\nend\n\na = panel(f, [278 230 196 157], p);\nJ = 354:365;\ndelta = zeros(size(J));\nfor j = J\n    D = 0;\n    S = Inf;\n    peak = 0;\n    for k = (j - 64 + 1):(j + 1)\n        d = distances(X(:, :, k));\n        D = max(D, max(d(G, G), [], 'all'));\n        S = min(S, min(d(G, setdiff(1:96, G)), [], 'all'));\n        peak = max(peak, diam(V(G, :, k)));\n    end\n    delta(j - J(1) + 1) = S - D;\n    assert(peak \u003c= .05 && has(fam{j + 1}, G) == (S > D));\nend\nplot(a, [353.5 365.5], [0 0], '-', 'Color', p.muted, 'LineWidth', .85);\nplot(a, J, 1000*delta, 'o', 'MarkerSize', 4.1, 'LineWidth', .9, 'Color', p.ink);\nix = ismember(J, ind);\nplot(a, J(ix), 1000*delta(ix), 'o', 'MarkerSize', 5.1, 'LineWidth', .9, ...\n    'MarkerFaceColor', p.rust, 'Color', p.rust);\nfprintf('Gaps for j = 359, 360: %.12g, %.12g\\n', delta(ix));\nset(a, 'XLim', [353.5 365.5], 'YLim', [-.76, .86], 'XTick', 354:2:364, 'YTick', -.6:.3:.6);\ngrid(a, 'on');\nhead(a, '(b)   Window gap  (\\times10^3)', p);\nxlabel(a, 'Sample index  {\\it j}', 'FontSize', 10.5);\nassert(isequal(T(J + 1), J.'/128));\nplot(a, [359 359.65], [1000*delta(J == 359) -.19], '-', 'Color', p.rust, 'LineWidth', .65);\nplot(a, [360 359.35], [1000*delta(J == 360) .32], '-', 'Color', p.rust, 'LineWidth', .65);\ntag(a, 359.7, -.225, sprintf('%.4f', 1000*delta(J == 359)), p.rust);\ntag(a, 357.42, .39, sprintf('%.4f', 1000*delta(J == 360)), p.rust);\n\nfor z = 1:2\n    j = ind(z);\n    [P, ~] = partition(fam{j + 1});\n    if z == 1\n        P0 = P;\n    else\n        M = P - P0;\n        other = setdiff(1:96, order);\n        assert(rank(M) == 1 && all(M(other, :) == 0, 'all'));\n    end\n    a = panel(f, [39 + (z - 1)*248 18 157 157], p);\n    showmatrix(a, P(order, order), order, p);\n    head(a, sprintf('(%c)   {\\\\it P}_{%d}', z + 98, j), p);\nend\nemit(f, file, true);\nfprintf('Wrote three figures to %s\\n', file);\nend\n\nfunction y = has(f, s)\ny = any(cellfun(@(v) isequal(sort(v(:)), sort(s(:))), f));\nend\n\nfunction [P, K] = partition(g)\n% Uncovered labels remain singleton blocks.\nP = eye(96);\nK = 0;\nused = false(1, 96);\n[~, ii] = sort(cellfun(@numel, g), 'descend');\nfor j = ii(:).'\n    idx = g{j};\n    if any(used(idx))\n        assert(all(used(idx)));\n        continue;\n    end\n    P(idx, idx) = 1/numel(idx);\n    K = K + 1;\n    used(idx) = true;\nend\nend\n\nfunction M = distances(x)\nM = hypot(x(:, 1) - x(:, 1).', x(:, 2) - x(:, 2).');\nend\n\nfunction v = diam(x)\nv = max(distances(x), [], 'all');\nend\n\nfunction f = canvas(w, h)\nf = figure('Visible', 'off', 'Units', 'points', 'Position', [0 0 w h], ...\n    'MenuBar', 'none', 'ToolBar', 'none', 'Color', 'white', 'InvertHardcopy', 'off');\nend\n\nfunction a = panel(f, pos, p)\na = axes('Parent', f, 'Units', 'points', 'Position', pos, 'FontSize', 9.5, ...\n    'FontName', 'Times New Roman', 'TickDir', 'out', 'Box', 'off', ...\n    'LineWidth', .68, 'XColor', p.muted, 'YColor', p.muted, 'GridAlpha', 1, ...\n    'GridColor', p.grid, 'Color', 'white', 'TickLength', [.013 .013]);\nhold(a, 'on');\nend\n\nfunction head(a, str, p)\ntitle(a, str, 'FontName', 'Times New Roman', 'FontWeight', 'normal', ...\n    'Color', p.ink, 'FontSize', 11.5, 'Interpreter', 'tex');\nend\n\nfunction tag(a, x, y, s, col)\ntext(a, x, y, s, 'Color', col, 'FontName', 'Times New Roman', 'FontSize', 10.8, ...\n    'Interpreter', 'tex', 'HorizontalAlignment', 'left');\nend\n\nfunction timeaxis(a)\nxlabel(a, '{\\it t}', 'FontName', 'Times New Roman', 'FontSize', 11);\nend\n\nfunction emit(f, file, append)\ndrawnow\nexportgraphics(f, file, 'ContentType', 'vector', 'BackgroundColor', 'white', 'Append', append);\nclose(f);\nend\n\nfunction [c, r] = enclosure(x)\n% Two or three hull vertices determine the smallest enclosing disk.\nh = convhull(x);\ny = x(h(1:end - 1), :);\nr = Inf;\nc = [0 0];\nfor n = [2, 3]\n    triples = nchoosek(1:size(y, 1), n);\n    for k = 1:size(triples, 1)\n        v = y(triples(k, :), :);\n        if n == 2\n            u = mean(v, 1);\n        else\n            w = v(2:3, :) - v(1, :);\n            if abs(det(w)) \u003c 1e-13\n                continue;\n            end\n            u = v(1, :) + (w\\(sum(w.^2, 2)/2)).';\n        end\n        rr = norm(v(1, :) - u);\n        if rr \u003c r && max(vecnorm(x - u, 2, 2)) \u003c= rr + 1e-11\n            r = rr;\n            c = u;\n        end\n    end\nend\nassert(isfinite(r));\nend\n\nfunction outline(a, y, b, col, w, nested)\n% Convex hull of disks of radius b.\nphi = linspace(0, 2*pi, 49);\nxx = y(:, 1) + b*cos(phi);\nyy = y(:, 2) + b*sin(phi);\nh = convhull(xx(:), yy(:));\nstyle = '-';\nif nested\n    style = '--';\nend\nplot(a, xx(h), yy(h), style, 'Color', col, 'LineWidth', w);\nend\n\nfunction velocity(a, x, v, c)\nsp = norm(v);\nif sp == 0\n    return;\nend\ne = v/sp;\nn = [-e(2) e(1)];\nL = .020*max(12.6, 9.7*asinh(sp/.30));\ntip = x + L*e;\nb = .099;\nu = tip - b*e;\nh = [tip; u + .49*b*n; u - .49*b*n];\nline(a, [x(1) u(1)], [x(2) u(2)], 'Color', c, 'LineWidth', .48);\npatch(a, h(:, 1), h(:, 2), c, 'EdgeColor', 'none');\nend\n\nfunction showmatrix(a, M, ord, p)\nn = size(M, 1);\nset(a, 'YDir', 'reverse', 'XLim', [.5 n + .5], 'YLim', [.5 n + .5], ...\n    'XTick', 1:n, 'YTick', 1:n, 'XTickLabel', string(ord), 'YTickLabel', string(ord), ...\n    'XTickLabelRotation', 0, 'TickLength', [0 0], 'Box', 'on', 'Layer', 'top', 'FontSize', 9);\nfor j = 1:n - 1\n    plot(a, [.5 n + .5], (j + .5)*[1 1], '-', 'Color', p.grid, 'LineWidth', .42);\n    plot(a, (j + .5)*[1 1], [.5 n + .5], '-', 'Color', p.grid, 'LineWidth', .42);\nend\nused = false(1, n);\nfor j = 1:n\n    if used(j)\n        continue;\n    end\n    b = find(M(j, :) > 0);\n    m = numel(b);\n    used(b) = true;\n    assert(isequal(b, j:j + m - 1) && all(M(b, b) == 1/m, 'all'));\n    c = (1 - 1/sqrt(m))*[.96 .99 1] + (1/sqrt(m))*p.ink;\n    rectangle(a, 'Position', [j - .5, j - .5, m, m], 'FaceColor', c, ...\n        'EdgeColor', p.ink, 'LineWidth', .7);\n    label = '1';\n    if m > 1\n        label = sprintf('1/%d', m);\n    end\n    txt = p.ink;\n    if m \u003c= 3\n        txt = [1 1 1];\n    end\n    text(a, mean(b), mean(b), label, 'HorizontalAlignment', 'center', ...\n        'VerticalAlignment', 'middle', 'FontSize', 10, ...\n        'Color', txt, 'FontName', 'Times New Roman', 'FontWeight', 'bold');\nend\nend\n"
+  },
+  "initial_state.py": {
+    "label": "Verify the initial state",
+    "text": "\"\"\"Generate or verify the 96 initial positions and velocities.\"\"\"\n\nfrom pathlib import Path\n\nimport numpy as np\n\n\ndef state():\n    rng = np.random.Generator(np.random.PCG64(1928))\n    positions = rng.uniform([-3.5, -2.8], [3.5, 2.8], (96, 2))\n    velocities = rng.uniform(-2.1, 2.1, (96, 2))\n    positions -= positions.mean(axis=0)\n    velocities += np.array([0.35, 0.0]) - velocities.mean(axis=0)\n    return np.column_stack((positions, velocities))\n\n\nif __name__ == \"__main__\":\n    a = state()\n    target = Path(__file__).with_name(\"initial.csv\")\n    if target.exists():\n        ref = np.loadtxt(target, delimiter=\",\", skiprows=1)\n        assert np.max(np.abs(a - ref)) \u003c 1e-13\n        print(\"All 384 initial components agree with the selected sample.\")\n    else:\n        np.savetxt(\n            target, a, fmt=\"%.17g\", delimiter=\",\", header=\"x1,x2,v1,v2\", comments=\"\"\n        )\n"
+  },
+  "render.cjs": {
+    "label": "Build the HTML file and video",
+    "text": "const fs = require('fs'),\n  path = require('path'),\n  assert = require('assert'),\n  { pathToFileURL } = require('url'),\n  { chromium } = require('playwright'),\n  { spawn } = require('child_process'),\n  { once } = require('events');\n(async () => {\n  const out = path.join(__dirname, 'output');\n  const ffmpeg = process.argv.includes('--check') ? null : process.env.FFMPEG || 'ffmpeg';\n  const framesData = fs.readFileSync(path.join(out, 'frames.bin'));\n  assert(framesData.length === 2369 * 385 * 8, 'Expected 2369 MATLAB records');\n  const html = fs\n    .readFileSync(path.join(__dirname, 'viewer.html.in'), 'utf8')\n    .replace('__FRAMES__', framesData.toString('base64'))\n    .replace(\n      '__INITIAL__',\n      fs.readFileSync(path.join(__dirname, 'initial.csv')).toString('base64'),\n    );\n  fs.writeFileSync(path.join(out, 'Flock96-Planar.html'), html);\n  if (process.argv.includes('--html')) return;\n  const browser = await chromium.launch({\n    ...(process.env.FLOCK_BROWSER === 'chromium' ? {} : { channel: 'msedge' }),\n    headless: true,\n  });\n  try {\n    const page = await browser.newPage({ viewport: { width: 1390, height: 1050 } }),\n      errors = [];\n    page.on('pageerror', (e) => {\n      console.error(e);\n      errors.push(e.message);\n    });\n    await page.route(/^https?:/, (r) => r.abort());\n    await page.goto(pathToFileURL(path.join(out, 'Flock96-Planar.html')).href);\n    await page.evaluate(() => document.fonts.ready);\n    assert.equal(errors.length, 0);\n    await page.evaluate(() => {\n      window.snap = (j, m = 'image/png') => {\n        paint(measure(j, true));\n        return cv.toDataURL(m, 0.975).split(',')[1];\n      };\n    });\n    if (!ffmpeg) {\n      const trends = await page.evaluate(() => csvData);\n      fs.writeFileSync(path.join(out, 'trends.csv'), trends);\n      const values = trends\n        .trim()\n        .split(/\\r?\\n/)\n        .slice(1)\n        .map((r) => r.split(',').map(Number));\n      const observations = fs\n        .readFileSync(path.join(out, 'observations.csv'), 'utf8')\n        .trim()\n        .split(/\\r?\\n/)\n        .slice(1)\n        .map((r) => r.split(',').map(Number));\n      assert.equal(values.length, 2369);\n      assert.equal(observations.length, values.length);\n      const ref = JSON.parse(fs.readFileSync(path.join(out, 'active.json')));\n      const active = fs\n        .readFileSync(path.join(out, 'active.csv'), 'utf8')\n        .trim()\n        .split(/\\r?\\n/)\n        .slice(1)\n        .map((s) => s.split(',').map(Number));\n      assert.equal(active.length, values.length);\n      const hash = (fam) =>\n        fam\n          .map((b) => b.join('.'))\n          .sort()\n          .join('/');\n      assert.equal(ref.length, values.length);\n      values.forEach(([t, dx, delta, dv, total, maximal], j) => {\n        const a = observations[j],\n          fam = ref[j];\n        const m = fam.filter(\n          (b) => !fam.some((c) => c.length > b.length && b.every((id) => c.includes(id))),\n        ).length;\n        assert(\n          t === a[0] &&\n            Math.abs(dx - a[1]) \u003c 1e-11 &&\n            Math.abs(dv - a[2]) \u003c 1e-11 &&\n            total === active[j][2] &&\n            total === fam.length &&\n            maximal === active[j][3] &&\n            maximal === m,\n          'time series ' + j,\n        );\n        assert(Number.isFinite(delta) && (j ? delta > 0 : delta === 0));\n      });\n      console.log('Time series verified', values.length);\n      for (let j = 0; j \u003c ref.length; j += 128) {\n        const sets = await page.evaluate(\n          (j) =>\n            Array.from({ length: Math.min(128, count - j) }, (_, k) => {\n              let o = measure(j + k, true);\n              for (const b of [o.disk, ...o.circles]) {\n                let a =\n                  b === o.disk\n                    ? b.r * zoom + 25\n                    : Math.max(5.6, zoom * b.rr + 1.25, zoom * b.r + 1.5);\n                if (px(b.x) - a \u003c 38 || px(b.x) + a > 783 || py(b.y) - a \u003c 173 || py(b.y) + a > 842)\n                  throw Error('Clipping at ' + o.t + ' / ' + py(b.y) + ' / ' + a);\n              }\n              return o.groups.map((b) => b.ids.map((i) => i + 1));\n            }),\n          j,\n        );\n        sets.forEach((b, i) => assert.equal(hash(b), hash(ref[i + j]), 'membership ' + (i + j)));\n      }\n      console.log('Every membership checked', ref.length);\n      await page.evaluate(() => {\n        const r = cv.getBoundingClientRect();\n        const click = (x, y) =>\n          cv.onclick({\n            clientX: r.left + (x * r.width) / cv.width,\n            clientY: r.top + (y * r.height) / cv.height,\n          });\n        for (const y of rowY) {\n          click(chartX(1.9765625), y + 184);\n          if (live.t !== 1.9765625 || !live.ready) throw Error('Seek');\n        }\n        click((inset.l + inset.r) / 2, inset.b - 12);\n        if (live.t !== 96) throw Error('Inset seek');\n        click(chartX(0), rowY[0] + 130);\n        if (at !== 0) throw Error('Start');\n      });\n      await page.selectOption('#window', '1');\n      await page.selectOption('#epsilon', '0.025');\n      assert(\n        await page.evaluate(\n          () => spanT === 1 && epsilon === 0.025 && !historyAll[nearest(0.875)].ready,\n        ),\n      );\n      await page.click('#resetCriteria');\n      assert(\n        await page.evaluate(\n          () =>\n            spanT === 0.5 && epsilon === 0.05 && historyAll.find((x) => x.total).t === 1.2265625,\n        ),\n      );\n      await page.click('#partner');\n      assert(await page.evaluate(() => live.t === 3 && chosen === 79));\n      await page.evaluate(() => {\n        for (chosen = 0; chosen \u003c 96; chosen++) {\n          jump(count - 1);\n        }\n        chosen = 49;\n        jump(0);\n      });\n      await page.click('#play');\n      await page.waitForTimeout(600);\n      await page.click('#play');\n      assert(await page.evaluate(() => at > 0));\n      await page.click('#checkpoints button:nth-of-type(3)');\n      assert.equal(await page.evaluate(() => live.t), 0.25);\n      await page.click('#next');\n      await page.click('#back');\n      assert.equal(await page.evaluate(() => live.t), 0.25);\n      await page.click('#clear');\n      await page.click('#chord');\n      await page.click('#rings');\n      await page.click('#rings');\n      const r = await page.evaluate(() => repeat());\n      console.log('Independent solver', r);\n      assert(r.m \u003c 1e-7 && r.j === ref.length);\n    } else {\n      const proc = spawn(\n        ffmpeg,\n        [\n          '-hide_banner',\n          '-loglevel',\n          'error',\n          '-y',\n          '-framerate',\n          '24',\n          '-f',\n          'image2pipe',\n          '-vcodec',\n          'mjpeg',\n          '-i',\n          'pipe:0',\n          '-vf',\n          'tpad=start=32:start_mode=clone:stop=48:stop_mode=clone,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',\n          '-c:v',\n          'libx264',\n          '-preset',\n          'veryfast',\n          '-threads',\n          '4',\n          '-crf',\n          '15',\n          '-color_primaries',\n          'bt709',\n          '-color_trc',\n          'bt709',\n          '-colorspace',\n          'bt709',\n          '-an',\n          '-movflags',\n          '+faststart',\n          '-metadata',\n          'title=Finite-time subflocks in a single Cucker-Smale flock',\n          path.join(out, 'Flock96-Planar.mp4'),\n        ],\n        { stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true },\n      );\n      const done = once(proc, 'close'),\n        frames = 64 * 24;\n      for (let i = 0; i \u003c frames; i += 8) {\n        const data = await page.evaluate(\n          ([i, n]) =>\n            Array.from({ length: 8 }, (_, k) =>\n              snap(nearest(timeFrom((i + k) / (n - 1))), 'image/jpeg'),\n            ),\n          [i, frames],\n        );\n        for (const b of data) {\n          if (!proc.stdin.write(Buffer.from(b, 'base64'))) await once(proc.stdin, 'drain');\n        }\n        if (i % 240 === 0) console.log('Frames', i, frames);\n      }\n      proc.stdin.end();\n      const [code] = await done;\n      assert.equal(code, 0);\n    }\n    assert.deepEqual(errors, []);\n  } finally {\n    await browser.close();\n  }\n})().catch((e) => {\n  console.error(e);\n  process.exitCode = 1;\n});\n"
+  },
+  "viewer.html.in": {
+    "label": "Interactive HTML template",
+    "text": "\u003c!doctype html>\n\u003chtml lang=\"en\">\n  \u003chead>\n    \u003cmeta charset=\"utf-8\" />\n    \u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\" />\n    \u003ctitle>Finite-time subflocks in a single flock | Cucker–Smale dynamics\u003c/title>\n    \u003cstyle>\n      * {\n        box-sizing: border-box;\n      }\n      body {\n        margin: 0;\n        color: #143752;\n        background: #edf2f5;\n        font:\n          1rem/1.5 'Segoe UI',\n          sans-serif;\n      }\n      main {\n        margin: 1.2vh auto 30px;\n        width: min(98vw, 148vh, 1500px);\n      }\n      canvas {\n        width: 100%;\n        height: auto;\n        display: block;\n        cursor: crosshair;\n        touch-action: manipulation;\n      }\n      article,\n      details {\n        background: #fff;\n        border: 1px solid #cdd9df;\n        border-radius: 12px;\n        overflow: hidden;\n      }\n      .bar {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 9px 15px;\n        padding: 10px 20px;\n        border-top: 1px solid #e3ebee;\n      }\n      button,\n      a,\n      select {\n        font: inherit;\n        color: inherit;\n        background: #fff;\n        border: 1px solid #bfcfd8;\n        border-radius: 6px;\n        cursor: pointer;\n        padding: 5px 11px;\n        text-decoration: none;\n      }\n      a:hover,\n      button:hover {\n        background: #eaf7f6;\n        border-color: #006c64;\n      }\n      button:focus-visible,\n      a:focus-visible {\n        outline: 3px solid #db963c;\n      }\n      #play {\n        min-width: 90px;\n        background: #006f65;\n        color: white;\n      }\n      input {\n        accent-color: #006e69;\n        vertical-align: middle;\n      }\n      #time {\n        min-width: 120px;\n        flex: 1;\n      }\n      #now {\n        font-variant-numeric: tabular-nums;\n        width: 100px;\n      }\n      label {\n        white-space: nowrap;\n      }\n      details {\n        margin: 12px 0;\n        padding: 14px 20px;\n      }\n      summary {\n        font-weight: 600;\n        cursor: pointer;\n      }\n      p {\n        margin: 0.65em 0;\n        color: #365469;\n      }\n      #probe {\n        overflow-wrap: anywhere;\n        min-height: 44px;\n        display: block;\n        padding: 9px 20px;\n        background: #f6fafb;\n        color: #284962;\n      }\n      #status {\n        color: #00655f;\n      }\n      #run:disabled {\n        opacity: 0.65;\n      }\n      .links {\n        display: flex;\n        flex-wrap: wrap;\n        gap: 10px;\n        padding: 5px 0;\n      }\n      @media (max-width: 800px) {\n        body {\n          font-size: 1rem;\n        }\n        button,\n        a,\n        select,\n        label {\n          font-size: 0.9rem;\n        }\n        .bar {\n          gap: 5px;\n          padding: 9px;\n        }\n        button,\n        select,\n        a {\n          padding: 4px 7px;\n        }\n        #time {\n          min-width: 80px;\n        }\n        .links {\n          flex-wrap: wrap;\n        }\n        label {\n          white-space: normal;\n        }\n        #now {\n          width: 76px;\n        }\n        #play {\n          min-width: 60px;\n        }\n        main {\n          width: 100%;\n          margin: 0 auto;\n        }\n      }\n    \u003c/style>\n  \u003c/head>\n  \u003cbody>\n    \u003cmain>\n      \u003carticle>\n        \u003ccanvas\n          id=\"view\"\n          width=\"1920\"\n          height=\"1080\"\n          aria-label=\"96 particles with velocity arrows and finite-time subflocks. Click a time series to seek, drag the timeline or select a particle.\"\n        >\u003c/canvas>\n        \u003cdiv class=\"bar\">\n          \u003cbutton id=\"play\">Play\u003c/button>\n          \u003cbutton id=\"back\" title=\"Previous sample\">−1\u003c/button>\n          \u003cbutton id=\"next\" title=\"Next sample\">+1\u003c/button>\n          \u003cinput id=\"time\" aria-label=\"Time\" type=\"range\" min=\"0\" value=\"0\" step=\"1\" />\n          \u003coutput id=\"now\">\u003c/output>\n          \u003cselect id=\"rate\" aria-label=\"Playback rate\">\n            \u003coption value=\".25\">0.25×\u003c/option>\n            \u003coption value=\".5\">0.5×\u003c/option>\n            \u003coption value=\"1\" selected>1×\u003c/option>\n            \u003coption value=\"2\">2×\u003c/option>\n          \u003c/select>\n          \u003clabel>\n            \u003cinput type=\"checkbox\" id=\"linear\" />\n            Uniform time\n          \u003c/label>\n        \u003c/div>\n        \u003cdiv class=\"bar\">\n          \u003cstrong>Detection\u003c/strong>\n          \u003clabel>\n            Window T\n            \u003cselect id=\"window\">\n              \u003coption>0.25\u003c/option>\n              \u003coption selected>0.5\u003c/option>\n              \u003coption>1\u003c/option>\n            \u003c/select>\n          \u003c/label>\n          \u003clabel>\n            Velocity tolerance ε\n            \u003cselect id=\"epsilon\">\n              \u003coption>0.025\u003c/option>\n              \u003coption selected>0.05\u003c/option>\n              \u003coption>0.1\u003c/option>\n            \u003c/select>\n          \u003c/label>\n          \u003cbutton id=\"resetCriteria\">Paper settings\u003c/button>\n        \u003c/div>\n        \u003cdiv class=\"bar\" id=\"checkpoints\">\u003cstrong>Go to t\u003c/strong>\u003c/div>\n        \u003cdiv class=\"bar\">\n          \u003clabel>\n            \u003cinput id=\"rings\" type=\"checkbox\" checked />\n            Subflocks\n          \u003c/label>\n          \u003clabel>\n            \u003cinput id=\"outer\" type=\"checkbox\" checked />\n            Enclosing circle\n          \u003c/label>\n          \u003clabel>\n            \u003cinput id=\"arrows\" type=\"checkbox\" checked />\n            Velocities\n          \u003c/label>\n          \u003clabel>\n            \u003cinput id=\"tracks\" type=\"checkbox\" checked />\n            Trails\n          \u003c/label>\n          \u003clabel>\n            \u003cinput id=\"chord\" type=\"checkbox\" />\n            Diameter segment\n          \u003c/label>\n          \u003clabel>\n            \u003cinput id=\"labels\" type=\"checkbox\" />\n            Labels\n          \u003c/label>\n          \u003cbutton id=\"partner\">Track particle 80 at t = 3\u003c/button>\n          \u003cbutton id=\"clear\">Clear selection\u003c/button>\n        \u003c/div>\n        \u003cdiv id=\"probe\" role=\"status\">Select a particle to see its velocity and subflocks.\u003c/div>\n      \u003c/article>\n      \u003cdetails open>\n        \u003csummary>Data and settings\u003c/summary>\n        \u003cp>96 particles · κ = 30 · β = 3/2 · RK4 step 1/256\u003c/p>\n        \u003cp>\n          Over each sampled window T, a subflock’s largest internal distance stays below its minimum\n          distance to outsiders. Pairwise velocity differences are at most ε. The trajectory is\n          fixed.\n        \u003c/p>\n        \u003cdiv class=\"links\">\n          \u003ca id=\"csv\" download=\"initial.csv\">Download initial data\u003c/a>\n          \u003ca id=\"trends\" download=\"trends.csv\">Download time series\u003c/a>\n          \u003cbutton id=\"run\">Recompute from initial data\u003c/button>\n          \u003cbutton id=\"save\">Save current state\u003c/button>\n        \u003c/div>\n        \u003cdiv id=\"status\" role=\"status\">\u003c/div>\n      \u003c/details>\n    \u003c/main>\n    \u003cscript>\n      'use strict';\n      const el = (id) => document.getElementById(id),\n        cv = el('view'),\n        p = cv.getContext('2d');\n      const initial = initialData();\n      el('csv').href = 'data:text/csv;base64,' + initial;\n      const Z = new Float64Array(Uint8Array.from(atob(frameData()), (v) => v.charCodeAt(0)).buffer),\n        C = 96,\n        width = 385,\n        count = Z.length / width,\n        end = Z[width * (count - 1)],\n        duration = 64;\n      const frameTime = (j) => Z[j * width],\n        clock = Math.asinh(Math.asinh(end / 2) / 2),\n        tau = (t) => Math.asinh(Math.asinh(t / 2) / 2) / clock,\n        timeFrom = (u) => 2 * Math.sinh(2 * Math.sinh(u * clock));\n      function nearest(t) {\n        let a = 0,\n          b = count - 1;\n        while (a \u003c b) {\n          let k = (a + b) >> 1;\n          if (frameTime(k) \u003c t) a = k + 1;\n          else b = k;\n        }\n        return a > 0 && t - frameTime(a - 1) \u003c frameTime(a) - t ? a - 1 : a;\n      }\n      const ink = '#12344b',\n        mid = '#4f687c',\n        teal = '#007967',\n        aub = '#6744a2',\n        soft = '#d6e4e9',\n        rust = '#b05025',\n        sea = '#1b68a4',\n        field = '#f6fafb';\n      function txt(x, y, s, n = 24, c = ink, w = 400, align = 'left') {\n        p.save();\n        p.font = w + ' ' + n + 'px \"Segoe UI\",Arial,sans-serif';\n        p.textAlign = align;\n        p.textBaseline = 'middle';\n        p.fillStyle = c;\n        p.fillText(s, x, y);\n        p.restore();\n      }\n      function seg(x, y, x1, y1, c = soft, w = 1, d = []) {\n        p.save();\n        p.strokeStyle = c;\n        p.lineWidth = w;\n        p.beginPath();\n        p.setLineDash(d);\n        p.moveTo(x, y);\n        p.lineTo(x1, y1);\n        p.stroke();\n        p.restore();\n      }\n      function box(x, y, w, h, c) {\n        p.fillStyle = c;\n        p.fillRect(x, y, w, h);\n      }\n      function circle(x, y, r, c, w = 1.5, f = null, d = []) {\n        p.save();\n        p.beginPath();\n        p.arc(x, y, r, 0, 2 * Math.PI);\n        if (f) {\n          p.fillStyle = f;\n          p.fill();\n        }\n        if (w) {\n          p.strokeStyle = c;\n          p.lineWidth = w;\n          p.setLineDash(d);\n          p.stroke();\n        }\n        p.restore();\n      }\n      function arrow(x, y, vx, vy, c, sz = 1) {\n        const sp = Math.hypot(vx, vy);\n        if (sp === 0) return;\n        const len = sz * Math.max(12.6, 9.7 * Math.asinh(sp / 0.3)),\n          b = 4.95 * sz,\n          a = 0.49 * b;\n        p.save();\n        p.translate(x, y);\n        p.rotate(Math.atan2(-vy, vx));\n        p.lineCap = 'round';\n        seg(0, 0, len - 0.65 * b, 0, c, 1.44 * sz);\n        p.fillStyle = c;\n        p.beginPath();\n        p.moveTo(len, 0);\n        p.lineTo(len - b, a);\n        p.lineTo(len - b, -a);\n        p.closePath();\n        p.fill();\n        p.restore();\n      }\n      function measure(j, full = false) {\n        const inc = j * width,\n          t = Z[inc],\n          x = [],\n          y = [],\n          vx = [],\n          vy = [],\n          d = new Float64Array(C * C);\n        let dx = 0,\n          dv = 0,\n          delta = 0,\n          a = 0,\n          b = 0;\n        for (let i = 0; i \u003c C; i++) {\n          x.push(Z[inc + 1 + 2 * i] - 0.35 * t);\n          y.push(Z[inc + 2 + 2 * i]);\n          vx.push(Z[inc + 193 + 2 * i]);\n          vy.push(Z[inc + 194 + 2 * i]);\n        }\n        for (let i = 0; i \u003c C; i++)\n          for (let l = i + 1; l \u003c C; l++) {\n            const u = x[i] - x[l],\n              v = y[i] - y[l],\n              r = u * u + v * v;\n            if (r > dx) {\n              dx = r;\n              a = i;\n              b = l;\n            }\n            const du = u - (Z[1 + 2 * i] - Z[1 + 2 * l]),\n              dd = v - (Z[2 + 2 * i] - Z[2 + 2 * l]);\n            delta = Math.max(delta, du * du + dd * dd);\n            dv = Math.max(dv, (vx[i] - vx[l]) ** 2 + (vy[i] - vy[l]) ** 2);\n            d[i * C + l] = d[l * C + i] = Math.sqrt(r);\n          }\n        const o = { j, t, Dx: Math.sqrt(dx), Dv: Math.sqrt(dv), delta: Math.sqrt(delta) };\n        if (!full) {\n          const spatial = structure(d);\n          for (const g of spatial) {\n            g.key = g.ids.join('.');\n            g.speed = 0;\n            for (const i of g.ids)\n              for (const l of g.ids)\n                if (i \u003c l) g.speed = Math.max(g.speed, Math.hypot(vx[i] - vx[l], vy[i] - vy[l]));\n          }\n          return { ...o, spatial, map: new Map(spatial.map((g) => [g.key, g])) };\n        }\n        const { groups, total, maximal, ready } = historyAll[j];\n        Object.assign(o, { total, maximal, ready });\n        Object.assign(o, { x, y, vx, vy, d, a, b, groups });\n        o.disk = minDisk(o);\n        o.circles = groupCircles(o, groups);\n        return o;\n      }\n      function minDisk(s, ids = null) {\n        const X = s.x,\n          Y = s.y;\n        if (ids?.length === 1) {\n          const i = ids[0];\n          return { x: X[i], y: Y[i], r: 0, hull: [i] };\n        }\n        const order = (ids ? ids.slice() : Array.from({ length: C }, (_, i) => i)).sort(\n          (a, b) => X[a] - X[b] || Y[a] - Y[b],\n        );\n        function orient(i, j, k) {\n          return (X[j] - X[i]) * (Y[k] - Y[i]) - (Y[j] - Y[i]) * (X[k] - X[i]);\n        }\n        function chain(idx) {\n          let h = [];\n          for (const i of idx) {\n            while (h.length > 1 && orient(h.at(-2), h.at(-1), i) \u003c= 0) h.pop();\n            h.push(i);\n          }\n          return h.slice(0, -1);\n        }\n        const hull = chain(order).concat(chain(order.slice().reverse()));\n        let best = Infinity,\n          x0 = 0,\n          y0 = 0;\n        function consider(x, y, i) {\n          let val = (x - X[i]) ** 2 + (y - Y[i]) ** 2;\n          if (!Number.isFinite(val) || val >= best) return;\n          for (const k of hull)\n            if ((x - X[k]) ** 2 + (y - Y[k]) ** 2 > val + 1e-11 * Math.max(1, val)) return;\n          best = val;\n          x0 = x;\n          y0 = y;\n        }\n        for (let a = 0; a \u003c hull.length; a++)\n          for (let b = 0; b \u003c a; b++) {\n            let i = hull[a],\n              j = hull[b];\n            consider((X[i] + X[j]) / 2, (Y[i] + Y[j]) / 2, i);\n            let dx = X[j] - X[i],\n              dy = Y[j] - Y[i],\n              u = dx * dx + dy * dy;\n            for (let c = 0; c \u003c b; c++) {\n              let k = hull[c],\n                ex = X[k] - X[i],\n                ey = Y[k] - Y[i],\n                v = ex * ex + ey * ey,\n                den = 2 * (dx * ey - ex * dy);\n              if (Math.abs(den) \u003c 1e-14) continue;\n              consider(X[i] + (u * ey - v * dy) / den, Y[i] + (v * dx - u * ex) / den, i);\n            }\n          }\n        if (!Number.isFinite(best)) throw Error('Minimum enclosing disk failed');\n        return { x: x0, y: y0, r: Math.sqrt(best), hull };\n      }\n      // Merge minimum spanning tree edges in order of length.\n      function structure(d) {\n        let hit = new Uint8Array(C),\n          parent = new Int16Array(C),\n          ds = new Float64Array(C),\n          edges = [];\n        ds.fill(Infinity);\n        ds[0] = 0;\n        for (let it = 0; it \u003c C; it++) {\n          let k = -1;\n          for (let i = 0; i \u003c C; i++) if (!hit[i] && (k \u003c 0 || ds[i] \u003c ds[k])) k = i;\n          if (it) edges.push([ds[k], k, parent[k]]);\n          hit[k] = 1;\n          for (let i = 0; i \u003c C; i++)\n            if (!hit[i] && d[k * C + i] \u003c ds[i]) {\n              parent[i] = k;\n              ds[i] = d[k * C + i];\n            }\n        }\n        edges.sort((a, b) => a[0] - b[0]);\n        const labels = Array.from({ length: C }, (_, i) => i),\n          parts = labels.map((i) => [i]),\n          sets = [];\n        for (const [w, i, j] of edges) {\n          const a = labels[i],\n            b = labels[j];\n          if (a === b) continue;\n          let ids = parts[a].concat(parts[b]);\n          parts[a] = ids;\n          for (const h of ids) labels[h] = a;\n          if (ids.length === C) continue;\n          let D = 0,\n            S = Infinity;\n          check: for (let q of ids)\n            for (let z = 0; z \u003c C; z++) {\n              if (labels[z] === a) D = Math.max(D, d[q * C + z]);\n              else S = Math.min(S, d[q * C + z]);\n              if (D >= S) break check;\n            }\n          if (D \u003c S) sets.push({ ids: ids.slice().sort((i, j) => i - j), D, S });\n        }\n        return sets.sort((a, b) => a.ids.length - b.ids.length || a.ids[0] - b.ids[0]);\n      }\n      function containsGroup(g, h) {\n        return g.ids.length > h.ids.length && g.ids.includes(h.ids[0]);\n      }\n      const centerGap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);\n      function groupCircles(s, groups) {\n        const rings = groups\n          .map((g) => ({ ...g, ...minDisk(s, g.ids) }))\n          .sort((a, b) => b.ids.length - a.ids.length);\n        const unit = s.disk.r;\n        for (const a of rings) {\n          a.nested = false;\n          let gap = Infinity;\n          const own = new Set(a.ids);\n          for (let i = 0; i \u003c C; i++)\n            if (!own.has(i)) gap = Math.min(gap, Math.hypot(s.x[i] - a.x, s.y[i] - a.y) - a.r);\n          let pad = Math.min(0.065 * unit, 0.54 * gap);\n          for (const b of rings) {\n            if (a === b || containsGroup(a, b)) continue;\n            if (containsGroup(b, a)) {\n              a.nested = true;\n              pad = Math.min(pad, 0.6 * (b.rr - centerGap(a, b) - a.r), 0.041 * unit);\n            } else pad = Math.min(pad, 0.41 * (centerGap(a, b) - a.r - b.r));\n          }\n          a.rr = a.r + Math.max(0, pad);\n          a.q = 1 - a.D / a.S;\n        }\n        return rings.reverse();\n      }\n\n      const historyAll = Array.from({ length: count }, (_, i) => measure(i));\n      let chosen = 49,\n        at = 0,\n        playing = false,\n        then = 0,\n        progress = 0,\n        live;\n      const L = 412,\n        B = 512,\n        zoom = 57;\n      const px = (x) => L + x * zoom,\n        py = (y) => B - y * zoom,\n        fmt = (x, d = 3) => x.toFixed(d);\n      function sci(x) {\n        if (x >= 0.001 || !x) return fmt(x);\n        const [m, e] = x.toExponential(2).split('e-');\n        return m + ' × 10⁻' + [...e].map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]).join('');\n      }\n      let spanT = 0.5,\n        epsilon = 0.05,\n        lastFrame,\n        csvData;\n      function detect() {\n        spanT = Number(el('window').value);\n        epsilon = Number(el('epsilon').value);\n        for (const v of historyAll) {\n          v.ready = v.t >= spanT;\n          v.groups = [];\n          if (v.ready) {\n            const b = nearest(v.t - spanT);\n            if (frameTime(b) !== v.t - spanT) throw Error('Window endpoints must be stored');\n            for (const g of v.spatial) {\n              let D = 0,\n                S = Infinity,\n                V = 0,\n                pass = true;\n              for (let k = v.j; k >= b; k--) {\n                const c = historyAll[k].map.get(g.key);\n                if (!c) {\n                  pass = false;\n                  break;\n                }\n                D = Math.max(D, c.D);\n                S = Math.min(S, c.S);\n                V = Math.max(V, c.speed);\n                if (D >= S || V > epsilon) {\n                  pass = false;\n                  break;\n                }\n              }\n              if (pass) v.groups.push({ ...g, D, S, V });\n            }\n          }\n          v.total = v.groups.length;\n          v.maximal = v.groups.filter((h) => !v.groups.some((g) => containsGroup(g, h))).length;\n        }\n        lastFrame = measure(count - 1, true);\n        linePaths.clear();\n        csvData =\n          [\n            't,Dx,delta_x,Dv,all_subflocks,maximal_subflocks,T,epsilon,full_window',\n            ...historyAll.map((v) =>\n              [v.t, v.Dx, v.delta, v.Dv, v.total, v.maximal, spanT, epsilon, +v.ready].join(','),\n            ),\n          ].join('\\n') + '\\n';\n        const link = el('trends');\n        if (link.href.startsWith('blob:')) URL.revokeObjectURL(link.href);\n        link.href = URL.createObjectURL(new Blob([csvData], { type: 'text/csv' }));\n      }\n      const chartLeft = 1221,\n        chartRight = 1853,\n        chartWidth = chartRight - chartLeft;\n      const rowY = [130, 426, 722],\n        axisTimes = [0, 0.5, 1, 2, 4, 8, 16, 48, 192];\n      const chartX = (t) => chartLeft + tau(t) * chartWidth;\n      const inset = { l: 1550, r: 1849, t: 506, b: 595 };\n      const chartDefs = [\n        {\n          title: 'Relative position',\n          low: 0,\n          high: 11,\n          ticks: [0, 2, 4, 6, 8, 10],\n          lines: [\n            ['Dx', 'Max. distance', sea],\n            ['delta', 'Relative displacement', rust],\n          ],\n        },\n        {\n          title: 'Maximum relative speed',\n          low: 0,\n          high: 5.7,\n          ticks: [0, 1, 2, 3, 4, 5],\n          lines: [['Dv', 'All pairs', teal]],\n        },\n        {\n          title: 'Finite-time subflocks',\n          low: 0,\n          high: 45,\n          ticks: [0, 10, 20, 30, 40],\n          lines: [\n            ['total', 'All subflocks', aub],\n            ['maximal', 'Maximal subflocks', teal],\n          ],\n        },\n      ];\n      const linePaths = new Map();\n      function series(j, key, x, y, color, step = false, small = false) {\n        let curve = linePaths.get(key);\n        const field = small ? 'Dv' : key;\n        if (!curve) {\n          const path = new Path2D();\n          const first = step ? nearest(spanT) : 0;\n          for (let k = first; k \u003c count; k++) {\n            const v = historyAll[k],\n              u = x(v.t);\n            if (k === first) path.moveTo(u, y(v[field]));\n            else {\n              if (step) path.lineTo(u, y(historyAll[k - 1][field]));\n              path.lineTo(u, y(v[field]));\n            }\n          }\n          curve = path;\n          linePaths.set(key, path);\n        }\n        const point = historyAll[j],\n          u = x(point.t),\n          v = y(point[field]);\n        p.save();\n        p.lineJoin = 'round';\n        p.lineCap = 'round';\n        p.strokeStyle = color;\n        p.lineWidth = small ? 2.3 : 3;\n        p.globalAlpha = 0.22;\n        p.stroke(curve);\n        p.globalAlpha = 1;\n        p.beginPath();\n        p.rect(0, 0, u, 1080);\n        p.clip();\n        p.lineWidth = small ? 3.4 : 4.2;\n        p.stroke(curve);\n        p.restore();\n        if (!step || point.ready) circle(u, v, small ? 5.5 : 7, 'white', 2.4, color);\n      }\n      function speedInset(o) {\n        const { l, r, t, b } = inset,\n          xx = (u) => l + ((r - l) * u) / end,\n          yy = (v) => t + ((b - t) * (-Math.log10(Math.max(1e-15, v)) + 1)) / 16;\n        box(l - 59, t - 38, r - l + 75, b - t + 68, '#edf5f5');\n        txt(l - 42, t - 20, 'Log speed   /   linear time', 19, teal, 630);\n        for (const [k, m] of [\n          [0, '1'],\n          [-7, '10⁻⁷'],\n          [-14, '10⁻¹⁴'],\n        ]) {\n          const v = yy(10 ** k);\n          seg(l, v, r, v, '#c9dede', 1.25);\n          txt(l - 8, v, m, 16, mid, 520, 'right');\n        }\n        for (const a of [0, 96, 192]) txt(xx(a), b + 14, String(a), 16, mid, 500, 'center');\n        seg(xx(o.t), t, xx(o.t), b, '#688e94', 1.6, [4, 4]);\n        series(o.j, 'logV', xx, yy, teal, false, true);\n      }\n      function charts(o) {\n        for (let index = 0; index \u003c 3; index++) {\n          const d = chartDefs[index],\n            y0 = rowY[index],\n            top = y0 + 82,\n            base = y0 + 241;\n          const yy = (v) => base - ((base - top) * (v - d.low)) / (d.high - d.low);\n          box(1152, y0, 735, 282, '#f6f9fb');\n          txt(1176, y0 + 27, d.title, 26, ink, 665);\n          if (index === 0) txt(1857, y0 + 27, 'Displacement from t = 0', 20, mid, 550, 'right');\n          if (index === 2) {\n            txt(\n              1857,\n              y0 + 27,\n              !o.ready\n                ? 'Window filling'\n                : o.total\n                  ? 'Largest size   ' + o.groups.at(-1).ids.length\n                  : 'No qualifying sets',\n              20,\n              mid,\n              550,\n              'right',\n            );\n            box(chartLeft, top, chartX(spanT) - chartLeft, base - top, '#e5ebef');\n          }\n          for (let k = 0; k \u003c d.lines.length; k++) {\n            const [key, label, c] = d.lines[k],\n              x = k ? 1490 : 1178;\n            seg(x, y0 + 59, x + 28, y0 + 59, c, 4.5);\n            txt(x + 40, y0 + 58, label, 21, c, 585);\n            txt(\n              k ? 1859 : 1452,\n              y0 + 58,\n              index === 2\n                ? o.ready\n                  ? String(o[key])\n                  : '…'\n                : key === 'Dv'\n                  ? sci(o[key])\n                  : fmt(o[key]),\n              24,\n              c,\n              710,\n              'right',\n            );\n          }\n          for (const v of d.ticks) {\n            seg(chartLeft, yy(v), chartRight, yy(v), '#d4e1e7', 1.35);\n            txt(chartLeft - 13, yy(v), String(v), 18, mid, 520, 'right');\n          }\n          for (const t of axisTimes) {\n            const x = chartX(t);\n            seg(x, top, x, base, '#dfe8ec', 1);\n            txt(x, base + 20, String(t), 18, mid, 500, 'center');\n          }\n          txt(chartLeft - 34, base + 20, 't', 19, ink, 650, 'center');\n          seg(chartLeft, base, chartRight, base, '#a7bbc8', 1.5);\n          const u = chartX(o.t);\n          seg(u, top - 4, u, base + 6, '#46647b', 2.2, [6, 4]);\n          for (let [key, , color] of d.lines) series(o.j, key, chartX, yy, color, index === 2);\n          if (index === 1) speedInset(o);\n        }\n        txt(1171, 1043, 'Time t   /   early times expanded', 21, mid, 520);\n        seg(1538, 1043, 1574, 1043, sea, 4);\n        txt(1585, 1043, 'Elapsed', 20, mid, 520);\n        seg(1711, 1043, 1747, 1043, '#bbd1e2', 4);\n        txt(1758, 1043, 'Later', 20, mid, 520);\n      }\n      function paint(o) {\n        live = o;\n        const ids = o.x.map((_, i) => i),\n          own = o.groups.filter((g) => g.ids.includes(chosen)),\n          top = own.at(-1);\n        const on = (g) => g.ids.includes(chosen);\n        const current = new Set(top?.ids || []);\n        box(0, 0, 1920, 1080, 'white');\n        txt(38, 45, 'Finite-time subflocks in a single flock', 39, ink, 680);\n        txt(804, 42, 'Window   T = ' + spanT, 24, ink, 650);\n        txt(804, 87, 'Speed tolerance   ε = ' + epsilon, 22, teal, 615);\n        txt(\n          40,\n          92,\n          'Cucker–Smale dynamics     /     96 particles     /     κ = 30     β = 1.5',\n          23,\n          mid,\n          520,\n        );\n        txt(1154, 45, 'Whole flock', 33, ink, 680);\n        txt(1156, 89, 'Pairwise maxima and subflock counts', 21, mid, 500);\n        txt(1881, 48, 't = ' + fmt(o.t, 4), 39, ink, 680, 'right');\n        txt(\n          1880,\n          91,\n          el('linear').checked ? 'Uniform playback' : 'Nonlinear playback',\n          21,\n          mid,\n          500,\n          'right',\n        );\n        seg(36, 116, 1886, 116, '#d1e0e5', 2);\n        box(35, 130, 751, 748, field);\n        for (let u = -6; u \u003c= 6; u++) {\n          if (Math.abs(u) \u003c 6) seg(52, py(u), 767, py(u), u === 0 ? '#d1e0e5' : '#e5edf0', 1.3);\n          seg(px(u), 178, px(u), 842, u === 0 ? '#d1e0e5' : '#e5edf0', 1.3);\n          if (u % 2 === 0) {\n            if (Math.abs(u) \u003c= 4)\n              txt(54, py(u), String(u).replace('-', '−'), 18, mid, 400, 'center');\n            txt(px(u), 855, String(u).replace('-', '−'), 18, mid, 400, 'center');\n          }\n        }\n        txt(57, 155, 'All particles', 24, ink, 640);\n        txt(764, 155, 'Centroid frame    /    Fixed scale', 20, mid, 500, 'right');\n        p.save();\n        p.beginPath();\n        p.rect(36, 171, 749, 673);\n        p.clip();\n        if (el('outer').checked)\n          circle(\n            px(o.disk.x),\n            py(o.disk.y),\n            o.disk.r * zoom + 25,\n            teal,\n            2.35,\n            'rgba(17,133,114,.026)',\n            [11, 9],\n          );\n        if (el('chord').checked)\n          seg(px(o.x[o.a]), py(o.y[o.a]), px(o.x[o.b]), py(o.y[o.b]), '#a46132', 1.7, [4, 4]);\n        function contours(X, Y, z, detail, inner = false, framed = []) {\n          if (!el('rings').checked) return;\n          for (const g of o.circles.slice().reverse()) {\n            const active = on(g),\n              strength = g.q * (2 - g.q);\n            if (inner && g.ids.some((i) => !framed.includes(i)) && g.ids.length > framed.length)\n              continue;\n            const level = o.groups.filter((h) => containsGroup(g, h)).length;\n            const pad = detail\n              ? Math.min(20, Math.max(8, Math.min(0.38 * g.S * z, 11 + 4 * level)))\n              : Math.min(17, Math.max(5.4, Math.min(0.38 * g.S * z, 7 + 3.3 * level)));\n            const xy = g.hull.map((i) => [X(o.x[i]), Y(o.y[i])]);\n            const normal = xy.map(([x, y], i) => {\n              let [u, v] = xy[(i + 1) % xy.length];\n              return Math.atan2(u - x, y - v);\n            });\n            p.save();\n            p.globalAlpha = active\n              ? 0.97\n              : detail\n                ? 0.75 + 0.25 * strength\n                : 0.51 + 0.49 * strength;\n            p.strokeStyle = active ? rust : aub;\n            p.fillStyle = active ? '#f8b16914' : '#b69fe222';\n            p.lineWidth = active ? (detail ? 3.0 : 2.45) : (detail ? 2 : 1.55) + 0.7 * strength;\n            if (g.nested) p.setLineDash([6, 4]);\n            p.beginPath();\n            xy.forEach(([x, y], i) =>\n              p.arc(x, y, pad, normal[(i + xy.length - 1) % xy.length], normal[i], true),\n            );\n            p.closePath();\n            p.fill();\n            p.stroke();\n            p.restore();\n          }\n          p.globalAlpha = 1;\n        }\n        contours(px, py, zoom, false);\n        if (el('tracks').checked) {\n          let h = nearest(Math.max(0, o.t - 0.26)),\n            step = Math.max(1, Math.floor((o.j - h) / 8));\n          for (let i of ids) {\n            p.beginPath();\n            for (let j = h; j \u003c= o.j; j += step) {\n              let k = width * j,\n                a = px(Z[k + 1 + 2 * i] - 0.35 * Z[k]),\n                b = py(Z[k + 2 + 2 * i]);\n              if (j === h) p.moveTo(a, b);\n              else p.lineTo(a, b);\n            }\n            p.lineTo(px(o.x[i]), py(o.y[i]));\n            p.lineWidth = i === chosen ? 2.3 : 1.6;\n            p.strokeStyle = i === chosen ? '#db9067' : '#95bcc5';\n            p.stroke();\n          }\n        }\n        if (el('arrows').checked)\n          for (let i of ids)\n            arrow(\n              px(o.x[i]),\n              py(o.y[i]),\n              o.vx[i],\n              o.vy[i],\n              i === chosen ? '#b9592e' : '#3e6882',\n              1.11,\n            );\n        for (let i of ids) {\n          let x = px(o.x[i]),\n            y = py(o.y[i]);\n          circle(\n            x,\n            y,\n            i === chosen ? 5.4 : 4.1,\n            'white',\n            0.95,\n            current.has(i) || i === chosen ? rust : '#113b54',\n          );\n          if (el('labels').checked) txt(x + 5, y - 8, String(i + 1), 14, ink, 600);\n        }\n        if (chosen >= 0) circle(px(o.x[chosen]), py(o.y[chosen]), 9, rust, 2);\n        p.restore();\n\n        const pick = chosen \u003c 0 ? 49 : chosen;\n        const finalSets = lastFrame.groups.filter((g) => g.ids.includes(pick));\n\n        for (let detail = 0; detail \u003c 2; detail++) {\n          const focus = (detail\n            ? finalSets.find((g) => g.ids.length >= 4 && g.ids.length \u003c= 5) || finalSets.at(0)\n            : finalSets.at(-1)\n          )?.ids || [pick];\n          const base = detail ? 1442 : 997;\n          p.save();\n          p.translate(807, 130 + detail * 381);\n          p.scale(0.749, 0.749);\n          p.translate(-base, -153);\n          box(base, 153, 432, 490, '#f3f7f9');\n          const ext = (v) => {\n            let a = focus.map((i) => v[i]);\n            return [Math.min(...a), Math.max(...a)];\n          };\n          const [l, h] = ext(o.x),\n            [b, t] = ext(o.y);\n          const disk = minDisk(o, focus);\n          const mag = Math.min(detail ? 1770 : 425, 166 / Math.max(0.06, disk.r));\n          const X = (u) => base + 216 + mag * (u - disk.x),\n            Y = (v) => 422 - mag * (v - disk.y);\n          p.save();\n          p.beginPath();\n          p.rect(base + 1, 205, 430, 435);\n          p.clip();\n          for (let i = -60; i \u003c= 60; i++) {\n            seg(X(i / 4), 204, X(i / 4), 641, '#e6edef');\n            seg(998, Y(i / 4), 1874, Y(i / 4), '#e6edef');\n          }\n          contours(X, Y, mag, true, detail, focus);\n          const positions = ids.map((i) => [X(o.x[i]), Y(o.y[i])]);\n          for (let i of ids) {\n            const [x, y] = positions[i];\n            if (x \u003c base - 19 || x > base + 452 || y \u003c 187 || y > 661) continue;\n            let active = current.has(i) || i === chosen;\n            circle(x, y, i === chosen ? 7.8 : 5.8, 'white', 1.45, active ? rust : '#113b54');\n            if (i === chosen) circle(x, y, 11.1, rust, 1.65);\n          }\n          const occupied = [];\n          for (let i of [...new Set([pick, ...focus, ...(top?.ids || []), ...ids])]) {\n            let [x, y] = positions[i];\n            if (x \u003c base + 2 || x > base + 428 || y \u003c 205 || y > 638) continue;\n            let best = 1e9,\n              bx = 0,\n              by = 0;\n            for (const r of [24, 35, 49, 68])\n              for (let k = 0; k \u003c 16; k++) {\n                let phi = (k * 0.125 + 0.25) * Math.PI,\n                  a = x + r * Math.cos(phi),\n                  b = y + r * Math.sin(phi);\n                let penalty = r + 0.04 * k;\n                if (a \u003c base + 18 || a > base + 414 || b \u003c 220 || b > 624) penalty += 1e4;\n                for (const [u, v] of positions)\n                  if (Math.abs(a - u) \u003c 22 && Math.abs(b - v) \u003c 16) penalty += 1e3;\n                for (const [u, v] of occupied)\n                  if (Math.abs(a - u) \u003c 33 && Math.abs(b - v) \u003c 24) penalty += 1e3;\n                if (penalty \u003c best) {\n                  best = penalty;\n                  bx = a;\n                  by = b;\n                }\n              }\n            if (best > 900) continue;\n            if (best > 30) seg(x, y, bx, by, '#8195a4', 1.1);\n            p.save();\n            p.font = '650 21px \"Segoe UI\",Arial,sans-serif';\n            p.textAlign = 'center';\n            p.textBaseline = 'middle';\n            p.lineJoin = 'round';\n            p.strokeStyle = '#f6fafb';\n            p.lineWidth = 5;\n            p.strokeText(String(i + 1), bx, by);\n            p.fillStyle = current.has(i) || i === chosen ? rust : ink;\n            p.fillText(String(i + 1), bx, by);\n            p.restore();\n            occupied.push([bx, by]);\n          }\n          p.restore();\n          txt(base + 20, 180, detail ? 'Inner detail' : 'Neighborhood', 26, ink, 650);\n          txt(base + 411, 180, (mag / zoom).toFixed(1) + '×', 24, mid, 600, 'right');\n          p.restore();\n        }\n        box(35, 892, 1096, 112, '#f3f8f7');\n        txt(\n          57,\n          924,\n          chosen >= 0\n            ? 'Nested set sizes for particle ' + (chosen + 1)\n            : 'Select a particle in the left panel',\n          24,\n          ink,\n          650,\n        );\n        const sizes = chosen \u003c 0 ? [C] : [1, ...own.map((g) => g.ids.length), C];\n        const inc = Math.min(102, 604 / Math.max(1, sizes.length - 1));\n        for (let i = 0; i \u003c sizes.length; i++) {\n          let x = 1081 - (sizes.length - 1 - i) * inc,\n            last = i === sizes.length - 1;\n          if (i > 0) {\n            let m = x - inc / 2;\n            seg(m - 10, 927, m + 10, 927, mid, 2.25);\n            seg(m + 10, 927, m + 3, 921, mid, 2.25);\n            seg(m + 10, 927, m + 3, 933, mid, 2.25);\n          }\n          circle(\n            x,\n            927,\n            23,\n            last ? teal : i ? rust : ink,\n            2.3,\n            last ? '#d5f0eb' : i ? '#fff2e5' : '#e5edf2',\n          );\n          txt(x, 927, String(sizes[i]), 23, last ? teal : i ? rust : ink, 660, 'center');\n        }\n        txt(\n          57,\n          975,\n          top\n            ? 'Members    { ' + top.ids.map((i) => i + 1).join(', ') + ' }'\n            : !o.ready\n              ? 'Collecting samples for the first window     ' + fmt(o.t, 3) + ' / ' + spanT\n              : chosen \u003c 0\n                ? 'Choose a particle to inspect its subflocks'\n                : 'No qualifying subflock for particle ' +\n                  (chosen + 1) +\n                  ' in the last ' +\n                  spanT +\n                  ' time units',\n          21,\n          top ? rust : mid,\n          600,\n        );\n        if (!top && chosen >= 0) {\n          const c = historyAll[o.j].spatial.find((q) => q.ids.includes(chosen));\n          if (c) {\n            box(41, 953, 1080, 40, '#f3f8f7');\n            const msg = !o.ready\n              ? 'Filling window   ' + fmt(o.t, 2) + ' / ' + spanT\n              : 'No confirmed subflock';\n            txt(57, 975, msg, 21, mid, 560);\n            txt(\n              1102,\n              975,\n              'Smallest spatial set   { ' +\n                c.ids.map((i) => i + 1).join(', ') +\n                ' }     Current Δv   ' +\n                sci(c.speed),\n              20,\n              mid,\n              540,\n              'right',\n            );\n          }\n        }\n        if (top) {\n          txt(799, 975, 'Peak Δv   ' + sci(top.V), 21, teal, 600, 'right');\n          txt(1101, 975, 'Min. S / max. D   ' + (top.S / top.D).toFixed(4), 20, rust, 600, 'right');\n        }\n        let y = 1043;\n        arrow(48, y, 1.3, 0, '#3e6882', 1.11);\n        circle(48, y, 4.8, ink, 0, ink);\n        txt(81, y, 'Lab direction', 21, ink, 550);\n        circle(250, y, 12, teal, 2.5, null, [6, 5]);\n        txt(275, y, 'All 96', 21, ink, 550);\n        circle(390, y, 12, aub, 2.5, '#f2effb');\n        txt(416, y, 'Subflock', 21, ink, 550);\n        circle(562, y, 12, aub, 2.5, null, [4, 3]);\n        txt(588, y, 'Nested subflock', 21, ink, 550);\n        circle(810, y, 11, rust, 2.6, '#fff2e5');\n        txt(835, y, 'Selected particle and sets', 21, ink, 550);\n        charts(o);\n      }\n\n      function display(j) {\n        at = Math.max(0, Math.min(j, count - 1));\n        const o = measure(at, true);\n        paint(o);\n        el('time').value = at;\n        el('now').textContent = 't = ' + fmt(o.t, 3);\n        const a = el('probe');\n        if (chosen \u003c 0) {\n          a.textContent = 'Select a particle to see its velocity and subflocks.';\n          return;\n        }\n        let g = o.groups.filter((q) => q.ids.includes(chosen));\n        a.textContent =\n          'Particle ' +\n          (chosen + 1) +\n          '    ·    Lab velocity (' +\n          fmt(o.vx[chosen], 5) +\n          ', ' +\n          fmt(o.vy[chosen], 5) +\n          ')    ·    ' +\n          (g.length\n            ? g\n                .map(\n                  (q) =>\n                    '{' +\n                    q.ids.map((i) => i + 1).join(', ') +\n                    '}   max D = ' +\n                    fmt(q.D, 4) +\n                    '   min S = ' +\n                    fmt(q.S, 4) +\n                    '   max Δv = ' +\n                    sci(q.V),\n                )\n                .join('    /    ')\n            : !o.ready\n              ? 'Awaiting a complete window.'\n              : 'No subflock');\n      }\n      const normalized = (t) => (el('linear').checked ? t / end : tau(t));\n      function stop() {\n        playing = false;\n        el('play').textContent = 'Play';\n      }\n      function jump(j) {\n        stop();\n        display(j);\n      }\n      function animate(now) {\n        if (!playing) return;\n        progress = Math.min(\n          1,\n          progress + (Math.min((now - then) / 1000, 0.12) * Number(el('rate').value)) / duration,\n        );\n        then = now;\n        const j = nearest(el('linear').checked ? progress * end : timeFrom(progress));\n        if (j !== at) display(j);\n        if (progress \u003c 1) requestAnimationFrame(animate);\n        else stop();\n      }\n      el('play').onclick = () => {\n        if (playing) return stop();\n        if (at === count - 1) display(0);\n        then = performance.now();\n        progress = normalized(frameTime(at));\n        playing = true;\n        el('play').textContent = 'Pause';\n        requestAnimationFrame(animate);\n      };\n      el('time').max = count - 1;\n      el('time').oninput = (e) => jump(+e.target.value);\n      el('back').onclick = () => jump(at - 1);\n      el('next').onclick = () => jump(at + 1);\n      el('partner').onclick = () => {\n        chosen = 79;\n        jump(nearest(3));\n      };\n      el('clear').onclick = () => {\n        chosen = -1;\n        display(at);\n      };\n      for (const t of [0, 0.125, 0.25, 0.5, 1, 1.5, 2, 2.5, 2.8125, 3, 4, 6, 8, 16, 192]) {\n        let b = document.createElement('button');\n        b.textContent = t;\n        b.onclick = () => jump(nearest(t));\n        el('checkpoints').appendChild(b);\n      }\n      for (const k of ['rings', 'arrows', 'tracks', 'labels', 'outer', 'chord', 'linear'])\n        el(k).onchange = () => {\n          progress = normalized(frameTime(at));\n          display(at);\n        };\n      cv.onclick = (e) => {\n        const bounds = cv.getBoundingClientRect(),\n          a = ((e.clientX - bounds.left) * cv.width) / bounds.width,\n          b = ((e.clientY - bounds.top) * cv.height) / bounds.height;\n        if (a >= inset.l && a \u003c= inset.r && b >= inset.t && b \u003c= inset.b)\n          return jump(nearest((end * (a - inset.l)) / (inset.r - inset.l)));\n        if (\n          a >= chartLeft - 5 &&\n          a \u003c= chartRight + 5 &&\n          rowY.some((y) => b >= y + 75 && b \u003c= y + 278)\n        )\n          return jump(nearest(timeFrom(Math.max(0, Math.min(1, (a - chartLeft) / chartWidth)))));\n        if (a \u003c 35 || a > 786 || b \u003c 171 || b > 844) return;\n        let best = 19;\n        chosen = -1;\n        live.x.forEach((x, i) => {\n          let v = Math.hypot(a - px(x), b - py(live.y[i]));\n          if (v \u003c best) {\n            best = v;\n            chosen = i;\n          }\n        });\n        display(at);\n      };\n      el('save').onclick = () => {\n        const o = live,\n          rows = ['label,x1,x2,v1,v2'];\n        for (let i = 0; i \u003c C; i++) {\n          let a = width * at + 1 + 2 * i;\n          rows.push([i + 1, Z[a], Z[a + 1], Z[a + 192], Z[a + 193]].join(','));\n        }\n        let a = document.createElement('a');\n        a.href = URL.createObjectURL(new Blob([rows.join('\\n')], { type: 'text/csv' }));\n        a.download = 'particles-' + o.t + '.csv';\n        a.click();\n        setTimeout(() => URL.revokeObjectURL(a.href), 2500);\n      };\n\n      function rhs(z, w) {\n        for (let i = 0; i \u003c 384; i += 4) {\n          w[i] = z[i + 2];\n          w[i + 1] = z[i + 3];\n          w[i + 2] = 0;\n          w[i + 3] = 0;\n        }\n        for (let i = 0; i \u003c 384; i += 4)\n          for (let j = 0; j \u003c i; j += 4) {\n            const x = z[i] - z[j],\n              y = z[i + 1] - z[j + 1],\n              g = 1 + x * x + y * y,\n              k = 30 / 96 / (g * Math.sqrt(g));\n            const a = k * (z[j + 2] - z[i + 2]),\n              b = k * (z[j + 3] - z[i + 3]);\n            w[i + 2] += a;\n            w[j + 2] -= a;\n            w[i + 3] += b;\n            w[j + 3] -= b;\n          }\n      }\n      async function repeat() {\n        const status = el('status'),\n          button = el('run');\n        stop();\n        button.disabled = true;\n        try {\n          const z = Float64Array.from(\n            atob(initial)\n              .trim()\n              .split(/\\r?\\n/)\n              .slice(1)\n              .flatMap((u) => u.split(',').map(Number)),\n          );\n          if (z.length !== 384) throw Error('Unexpected input');\n          const [a, b, c, d, w] = Array.from({ length: 5 }, () => new Float64Array(z.length)),\n            h = 1 / 128;\n          let m = 0,\n            j = 1;\n          for (let step = 1; step \u003c= end * 128; step++) {\n            rhs(z, a);\n            for (let i = 0; i \u003c 384; i++) w[i] = z[i] + (h / 2) * a[i];\n            rhs(w, b);\n            for (let i = 0; i \u003c 384; i++) w[i] = z[i] + (h / 2) * b[i];\n            rhs(w, c);\n            for (let i = 0; i \u003c 384; i++) w[i] = z[i] + h * c[i];\n            rhs(w, d);\n            for (let i = 0; i \u003c 384; i++) z[i] += (h / 6) * (a[i] + 2 * b[i] + 2 * c[i] + d[i]);\n            if (step === frameTime(j) * 128) {\n              let u = width * j + 1;\n              for (let i = 0; i \u003c 96; i++)\n                for (let l = 0; l \u003c 4; l++)\n                  m = Math.max(\n                    m,\n                    Math.abs(z[4 * i + l] - Z[u + 2 * i + (l % 2) + (l >= 2 ? 192 : 0)]),\n                  );\n              j++;\n            }\n            if (step % 256 === 0) {\n              status.textContent =\n                'Recomputing from t = 0    ·    ' + ((100 * step) / (end * 128)).toFixed(0) + '%';\n              await new Promise((r) => setTimeout(r, 0));\n            }\n          }\n          status.textContent =\n            'Samples ' + j + ' · Maximum absolute difference ' + m.toExponential(4) + '.';\n          return { j, m };\n        } finally {\n          button.disabled = false;\n        }\n      }\n      el('run').onclick = repeat;\n      function adjust() {\n        stop();\n        detect();\n        display(at);\n      }\n      el('window').onchange = el('epsilon').onchange = adjust;\n      el('resetCriteria').onclick = () => {\n        el('window').value = '0.5';\n        el('epsilon').value = '0.05';\n        adjust();\n      };\n      detect();\n      display(0);\n      function initialData() {\n        return '__INITIAL__';\n      }\n      function frameData() {\n        return '__FRAMES__';\n      }\n    \u003c/script>\n  \u003c/body>\n\u003c/html>\n"
+  }
+},
+        byId = (k) => document.getElementById(k),
+        film = byId('film');
+      let queued = null;
+      film.addEventListener('loadedmetadata', () => {
+        byId('loading').hidden = true;
+        if (queued !== null) film.currentTime = queued;
+      });
+      film.addEventListener('error', () => {
+        byId('loading').textContent = 'Use the Video link below to download the MP4.';
+        byId('loading').hidden = false;
+      });
+      async function loadFilm() {
+        const url = 'Flock96-Simulation.mp4';
+        if (location.protocol === 'file:') {
+          film.src = url;
+          byId('html-download').remove();
+          const videoLink = document.querySelector('a[download][href="Flock96-Simulation.mp4"]');
+          videoLink.removeAttribute('download');
+          videoLink.target = '_blank';
+          videoLink.rel = 'noopener';
+          return;
+        }
+        try {
+          const response = await fetch(url);
+          if (!response.ok) throw Error('Video unavailable');
+          const blob = await response.blob();
+          if (blob.size !== 10940297) throw Error('Incomplete video');
+          film.src = URL.createObjectURL(blob);
+          document.querySelector('a[download][href="Flock96-Simulation.mp4"]').href = film.src;
+          document.querySelector('a[download][href^="blob:"]').download = url;
+        } catch {
+          film.src = url;
+        }
+      }
+      loadFilm();
+      for (const btn of document.querySelectorAll('.jump'))
+        btn.onclick = () => {
+          film.pause();
+          queued = Number(btn.dataset.seek) + 0.012;
+          if (film.readyState >= 1) film.currentTime = queued;
+          if (innerWidth < 981) film.scrollIntoView({ block: 'nearest' });
+        };
+      let selected, timer, fileURL;
+      const make = (t, c, txt) => {
+        const a = document.createElement(t);
+        if (c) a.className = c;
+        if (txt !== undefined) a.textContent = txt;
+        return a;
+      };
+      const entries = Object.keys(files);
+      function openFile(name) {
+        selected = name;
+        clearTimeout(timer);
+        byId('copy').textContent = 'Copy code';
+        const src = files[name],
+          root = byId('listing');
+        byId('about').textContent = src.label;
+        if (fileURL) URL.revokeObjectURL(fileURL);
+        fileURL = URL.createObjectURL(new Blob([src.text], { type: 'application/octet-stream' }));
+        byId('save').href = fileURL;
+        byId('save').download = name;
+        for (const b of byId('filelist').children)
+          b.setAttribute('aria-pressed', String(name === b.textContent));
+        root.replaceChildren();
+        const lines = document.createDocumentFragment();
+        for (const line of src.text.split(/\r?\n/)) {
+          const row = make('code');
+          let offset = 0;
+          if (name.endsWith('.m'))
+            for (const m of line.matchAll(
+              /'(?:[^']|'')*'|%.*$|\b(?:function|if|else|elseif|for|while|continue|break|end|return|error|assert|switch|case|otherwise)\b/g,
+            )) {
+              row.append(
+                document.createTextNode(line.slice(offset, m.index)),
+                make('span', m[0][0] === '%' ? 'com' : m[0][0] === "'" ? 'str' : 'kw', m[0]),
+              );
+              offset = m.index + m[0].length;
+            }
+          row.append(document.createTextNode(line.slice(offset) || (!line ? ' ' : '')));
+          lines.append(row);
+        }
+        root.append(lines);
+        root.scrollTop = root.scrollLeft = 0;
+      }
+      for (const key of entries) {
+        const btn = make('button', '', key);
+        btn.onclick = () => openFile(key);
+        byId('filelist').append(btn);
+      }
+      openFile(entries[0]);
+      byId('copy').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(files[selected].text);
+          byId('copy').textContent = 'Copied';
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(byId('listing'));
+          getSelection().removeAllRanges();
+          getSelection().addRange(range);
+          byId('copy').textContent = 'Press Ctrl/Cmd + C';
+        }
+        timer = setTimeout(() => (byId('copy').textContent = 'Copy code'), 2400);
+      };
+    </script>
+  </body>
+</html>
